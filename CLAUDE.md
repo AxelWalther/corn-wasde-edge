@@ -54,7 +54,15 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
   trading day. report_date = date PRINTED in each report (ESMIS listing wrong for Sep 2005);
   notices (2013 shutdown, 2018 link page, 9/11 suspension) filtered out. entry_date = previous
   session (from Yahoo ZC=F). `note` column flags special cases.
-- Price data caveat: ZC=F is the front month (Sep contract in delivery around Sep reports, volumes of
-  a few lots in 2001) -> need Dec-contract (ZCZ) closes before any trade backtest.
+- Price data caveat: ZC=F is the front month: = Dec for Oct/Nov reports, Sep contract (close proxy)
+  for Aug, thin expiring Sep contract for Sep reports (fake roll jump in 2008/2025). Dec prices:
+  Bloomberg workbook ready (src/bloomberg_template.py -> data/bloomberg/; loader src/ingest_bloomberg.py,
+  tested on a fake export; export not yet pulled). Databento (from 2010, settlement) is the fallback.
+  Bloomberg data is gitignored (licence). Preferred trade rule: no tuned parameters (1 lot, sign of
+  predicted revision) so pre-2010 prices are not needed for the pre-registered test.
+- Done: June Acreage weights (src/ingest_acreage.py -> data/interim/june_acreage_corn.csv): 48 states +
+  US, 2000–2025, as first published; states sum exactly to the US row every year.
+  share_harvested = state grain-harvested acres / US (aggregation weight). The 10 weather states
+  cover 77–83% of US harvested acres (missing ND, MI, TX, KY): plan rest-of-US as one block.
 - Next: DuckDB tables, features (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.
