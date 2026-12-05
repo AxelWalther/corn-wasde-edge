@@ -63,6 +63,15 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
 - Done: June Acreage weights (src/ingest_acreage.py -> data/interim/june_acreage_corn.csv): 48 states +
   US, 2000–2025, as first published; states sum exactly to the US row every year.
   share_harvested = state grain-harvested acres / US (aggregation weight). The 10 weather states
-  cover 77–83% of US harvested acres (missing ND, MI, TX, KY): plan rest-of-US as one block.
-- Next: DuckDB tables, features (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
+  cover 77–83% of US harvested acres -> weather + drought extended to 14 states (added ND, MI,
+  TX, KY; ~90%). Rest of US (~10%) = one block in the aggregation.
+- Done: DuckDB (src/db.py -> data/corn.duckdb, rebuilt from data/interim/ in seconds). Tables:
+  calendar, target (102 revisions; Aug vs July WASDE), july_wasde, condition, progress,
+  weather_daily, drought, acreage, state_yield, cot, futures_front. EVERY table has available_date;
+  point-in-time = `available_date < report_date` (strict); use db.pit(con, table, year, month).
+  Crop Progress = next federal business day after week end (Tuesday after Columbus/Veterans/Labor
+  Day). Shutdown weeks (Oct 2013, Oct–mid-Nov 2025) are absent in Quick Stats, not backfilled:
+  Nov 2025 report's last condition week = 28 Sep. Fixed: progress stage HARVESTED mixed grain and
+  silage -> SILAGE_HARVESTED split out.
+- Next: features (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.

@@ -3,8 +3,9 @@
 Run on your laptop:  python -m src.ingest_weather   (Drought Monitor first, then Open-Meteo)
 Raw JSON is cached per (point, year), so a rerun resumes after a rate-limit stop.
 
-Points: 2 rough corn-area points per top-10 state (approximate, from where corn is
-concentrated). Refinement later: weight by NASS county production.
+Points: 2 rough corn-area points per state for the top-14 corn states (~90% of US harvested
+acres; approximate, from where corn is concentrated). Refinement later: weight by NASS county
+production.
 """
 import io
 import json
@@ -37,6 +38,11 @@ POINTS = {  # state: [(lat, lon), ...]
     "OHIO": [(40.5, -83.5), (41.0, -84.2)],
     "WISCONSIN": [(43.0, -89.5), (44.0, -90.5)],
     "MISSOURI": [(39.6, -93.0), (39.3, -91.3)],
+    # Added 5 Dec 2026: next 4 by June-Acreage share (10 states alone covered only 77-83%).
+    "NORTH DAKOTA": [(46.9, -97.2), (46.3, -98.0)],   # Red River Valley, SE ND
+    "MICHIGAN": [(42.3, -85.2), (43.3, -83.5)],       # south-central MI, Saginaw/Thumb
+    "TEXAS": [(36.0, -102.0), (31.0, -97.3)],         # Panhandle (irrigated), Blacklands
+    "KENTUCKY": [(37.6, -87.4), (36.9, -87.5)],       # western KY (Green River, Pennyrile)
 }
 
 
@@ -100,7 +106,8 @@ def download_all() -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 USDM = "https://usdmdataservices.unl.edu/api/StateStatistics/"
 FIPS = {"IOWA": "19", "ILLINOIS": "17", "NEBRASKA": "31", "MINNESOTA": "27", "INDIANA": "18",
-        "SOUTH DAKOTA": "46", "KANSAS": "20", "OHIO": "39", "WISCONSIN": "55", "MISSOURI": "29"}
+        "SOUTH DAKOTA": "46", "KANSAS": "20", "OHIO": "39", "WISCONSIN": "55", "MISSOURI": "29",
+        "NORTH DAKOTA": "38", "MICHIGAN": "26", "TEXAS": "48", "KENTUCKY": "21"}
 
 
 def download_drought() -> pd.DataFrame:

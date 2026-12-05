@@ -124,6 +124,8 @@ def download_progress() -> pd.DataFrame:
     )
     df["state"] = df["state_name"].where(df["agg_level_desc"] == "STATE", "US TOTAL")
     df["stage"] = df["short_desc"].str.extract(r"PCT (\w+)")[0]
+    # Grain and silage harvest share the word HARVESTED: keep them apart (silage is not our crop).
+    df.loc[df["short_desc"].str.startswith("CORN, SILAGE"), "stage"] = "SILAGE_HARVESTED"
     df["week_ending"] = pd.to_datetime(df["week_ending"])
     return df.rename(columns={"value": "pct"})[["year", "week_ending", "state", "stage", "pct"]]
 
