@@ -9,3 +9,4 @@ matplotlib
 yfinance
 jupyter
 python-calamine
+openpyxl
