@@ -1,11 +1,12 @@
 """Open-Meteo historical (ERA5) daily weather for corn-belt points, Apr-Oct 2000-2025.
 
-Run on your laptop:  python -m src.ingest_weather
+Run on your laptop:  python -m src.ingest_weather   (Drought Monitor first, then Open-Meteo)
 Raw JSON is cached per (point, year), so a rerun resumes after a rate-limit stop.
 
 Points: 2 rough corn-area points per top-10 state (approximate, from where corn is
 concentrated). Refinement later: weight by NASS county production.
 """
+import io
 import json
 import time
 from pathlib import Path
@@ -82,5 +83,39 @@ def download_all() -> pd.DataFrame:
     return daily
 
 
+
+
+# ---------------------------------------------------------------------------
+# US Drought Monitor (weekly, Tuesday valid date, released Thursday). Starts Jan 2000.
+# Point-in-time: a map dated Tuesday t is public on Thursday t+2.
+# ---------------------------------------------------------------------------
+USDM = "https://usdmdataservices.unl.edu/api/StateStatistics/"
+FIPS = {"IOWA": "19", "ILLINOIS": "17", "NEBRASKA": "31", "MINNESOTA": "27", "INDIANA": "18",
+        "SOUTH DAKOTA": "46", "KANSAS": "20", "OHIO": "39", "WISCONSIN": "55", "MISSOURI": "29"}
+
+
+def download_drought() -> pd.DataFrame:
+    """Per state and week: % area in D0..D4 (cumulative) and DSCI (0-500 severity index)."""
+    frames = []
+    for state, fips in FIPS.items():
+        q = f"aoi={fips}&startdate=1/1/2000&enddate=12/31/2025&statisticsType=1"
+        pct = pd.read_csv(io.StringIO(requests.get(
+            USDM + "GetDroughtSeverityStatisticsByAreaPercent?" + q, timeout=120).text))
+        dsci = pd.read_csv(io.StringIO(requests.get(USDM + "GetDSCI?" + q, timeout=120).text))
+        pct.columns = [c.strip() for c in pct.columns]
+        dsci.columns = [c.strip() for c in dsci.columns]
+        m = pct.merge(dsci, on=[c for c in pct.columns if c in dsci.columns], how="left")
+        m["state"] = state
+        frames.append(m)
+        time.sleep(0.5)
+    df = pd.concat(frames, ignore_index=True)
+    out = RAW.parents[1] / "interim"
+    out.mkdir(exist_ok=True)
+    df.to_csv(out / "drought_monitor.csv", index=False)
+    print(f"drought: {len(df):,} rows; columns: {list(df.columns)}")
+    return df
+
+
 if __name__ == "__main__":
-    download_all()
+    download_drought()   # fast (~20 calls)
+    download_all()       # slow (Open-Meteo)
