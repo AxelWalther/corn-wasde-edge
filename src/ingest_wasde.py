@@ -16,7 +16,8 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw" / "wasde"
 BASE = "https://esmis.nal.usda.gov"
-LISTING = BASE + "/publication/world-agricultural-supply-and-demand-estimates?page={}"
+LISTING = BASE + "/publication/{slug}?page={page}"
+WASDE_SLUG = "world-agricultural-supply-and-demand-estimates"
 HEADERS = {"User-Agent": "Mozilla/5.0 (research script)"}
 
 ROW_RE = re.compile(r"<tr>(.*?)</tr>", re.S)
@@ -37,15 +38,18 @@ def _get(url: str, tries: int = 5) -> requests.Response:
     raise RuntimeError(f"failed after {tries} tries: {url}")
 
 
-def crawl_listing(max_pages: int = 120) -> pd.DataFrame:
-    """All WASDE releases on ESMIS -> [release_date, file_url]. Listing pages cached in RAW/pages/."""
-    pages = RAW / "pages"
+def crawl_listing(slug: str = WASDE_SLUG, pages: Path = RAW / "pages",
+                  max_pages: int = 120) -> pd.DataFrame:
+    """All releases of one ESMIS publication -> [release_date, file_url, file].
+
+    Listing pages are cached in `pages`; delete the cache to pick up newer releases.
+    """
     pages.mkdir(parents=True, exist_ok=True)
     rows = []
     for p in range(max_pages):
         f = pages / f"page_{p:03d}.html"
         if not f.exists():
-            f.write_text(_get(LISTING.format(p)).text, encoding="utf-8")
+            f.write_text(_get(LISTING.format(slug=slug, page=p)).text, encoding="utf-8")
             time.sleep(0.5)
         found = 0
         for tr in ROW_RE.findall(f.read_text(encoding="utf-8")):

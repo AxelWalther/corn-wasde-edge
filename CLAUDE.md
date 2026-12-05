@@ -49,6 +49,12 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
   published, not R1). Parser: first upper-case CORN block -> yield row -> last number (= July).
   Train Aug revisions (2000–2011): mean +0.1, mean |r| 4.7 bu, 5 cuts / 7 raises.
   By-product: data/interim/wasde_release_dates.csv (all WASDE dates since 1973).
-- TODO release calendar: exact Crop Production release date for each (year, month).
+- Done: release calendar (src/release_calendar.py -> data/interim/release_calendar.csv): 102 Crop
+  Production reports Aug–Nov 2000–2025 (Oct 2013/2025 cancelled), all on the WASDE day and on a
+  trading day. report_date = date PRINTED in each report (ESMIS listing wrong for Sep 2005);
+  notices (2013 shutdown, 2018 link page, 9/11 suspension) filtered out. entry_date = previous
+  session (from Yahoo ZC=F). `note` column flags special cases.
+- Price data caveat: ZC=F is the front month (Sep contract in delivery around Sep reports, volumes of
+  a few lots in 2001) -> need Dec-contract (ZCZ) closes before any trade backtest.
 - Next: DuckDB tables, features (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.
