@@ -17,7 +17,9 @@ import requests
 
 URL = "https://archive-api.open-meteo.com/v1/archive"
 RAW = Path(__file__).resolve().parents[1] / "data" / "raw" / "weather"
-YEARS = range(2000, 2026)
+# 1991-1999 are pre-sample years used ONLY to build point-in-time weather normals (a season's
+# "normal" = mean of earlier seasons, so 2000 needs history too). Features start in 2000.
+YEARS = range(1991, 2026)
 
 # Verified names (test call 5 Dec 2026). Pressure is a test feature only: keep it if Lasso keeps it.
 DAILY = [
@@ -73,13 +75,21 @@ def _fetch(lat: float, lon: float, year: int) -> dict:
     raise RuntimeError("Still failing after 6 tries; rerun later (cached files are kept).")
 
 
-def download_all() -> pd.DataFrame:
+def download_all(offline: bool = False) -> pd.DataFrame:
+    """Fetch missing (point, year) files, then build the state daily table.
+
+    offline=True: no requests, build from the cache only (e.g. while rate limited). Missing
+    files are skipped and counted; only pre-sample normal years should ever be missing.
+    """
     RAW.mkdir(parents=True, exist_ok=True)
-    frames = []
+    frames, missing = [], []
     for state, pts in POINTS.items():
         for i, (lat, lon) in enumerate(pts):
             for y in YEARS:
                 f = RAW / f"{state.replace(' ', '_')}_{i}_{y}.json"
+                if not f.exists() and offline:
+                    missing.append(f.name)
+                    continue
                 if not f.exists():
                     f.write_text(json.dumps(_fetch(lat, lon, y)))
                     time.sleep(1.0)
@@ -89,12 +99,18 @@ def download_all() -> pd.DataFrame:
         print(f"{state} done")
     df = pd.concat(frames, ignore_index=True).rename(columns={"time": "date"})
     df["date"] = pd.to_datetime(df["date"])
+    # A state-year with only some of its points cached would average a different set of points
+    # than other years: drop it (only happens offline).
+    df["year"] = df["date"].dt.year
+    n_pts = df.groupby(["state", "year"])["point"].transform("nunique")
+    df = df[n_pts == df["state"].map(lambda s: len(POINTS[s]))].drop(columns="year")
     # State daily value = mean over its points
     daily = df.drop(columns="point").groupby(["state", "date"], as_index=False).mean()
     out = RAW.parents[1] / "interim"
     out.mkdir(exist_ok=True)
     daily.to_csv(out / "weather_daily.csv", index=False)
-    print(f"weather_daily: {len(daily):,} rows")
+    print(f"weather_daily: {len(daily):,} rows"
+          + (f" ({len(missing)} cached files missing: run again without --offline later)" if missing else ""))
     return daily
 
 
@@ -135,6 +151,8 @@ def download_drought() -> pd.DataFrame:
 if __name__ == "__main__":
     import sys
 
-    if "--force-drought" in sys.argv or not (RAW.parents[1] / "interim" / "drought_monitor.csv").exists():
+    offline = "--offline" in sys.argv   # build from cache only, no requests (rate limited)
+    if not offline and ("--force-drought" in sys.argv
+                        or not (RAW.parents[1] / "interim" / "drought_monitor.csv").exists()):
         download_drought()   # fast (~20 calls); skipped on reruns once the csv exists
-    download_all()       # slow (Open-Meteo)
+    download_all(offline=offline)   # slow (Open-Meteo)

@@ -1,15 +1,17 @@
 """Build data/corn.duckdb from the tidy CSVs in data/interim/.
 
-Every table has `available_date`: the first calendar day the data was public. The point-in-time
-rule for report (y, m) is then ONE filter, applied the same way everywhere:
+Every table has `available_date`: the calendar day by whose END the data was public. The
+point-in-time rule for report (y, m) is then ONE filter, applied the same way everywhere:
 
-    available_date < report_date        (strict: same-day releases come after the report)
+    available_date < report_date        (strict: anything released on report day is excluded,
+                                         even if it came out before the report: conservative)
 
 Release rules used (the Crop Production report is out at 8:30 ET until 2012, noon ET since):
   condition, progress  NASS Crop Progress, Monday 4 pm ET for the week ending Sunday; Tuesday when
                        Monday is a federal holiday (Labor Day, Columbus Day, Veterans Day).
                        So it is never usable on its own release day.
-  weather              day d is complete at midnight -> available d + 1 ("up to the day before").
+  weather              day d is complete at the end of day d -> available d, so a report uses
+                       weather up to and including the day before ("up to the day before").
   drought              map valid Tuesday, released Thursday -> map_date + 2.
   cot                  positions as of Tuesday, released Friday 3:30 pm ET (Monday if Friday is a
                        holiday) -> next business day on/after Friday.
@@ -95,7 +97,7 @@ def progress() -> pd.DataFrame:
 
 def weather() -> pd.DataFrame:
     w = _read("weather_daily", parse_dates=["date"])
-    w["available_date"] = w["date"] + pd.Timedelta(days=1)
+    w["available_date"] = w["date"]
     return w
 
 

@@ -72,6 +72,17 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
   Crop Progress = next federal business day after week end (Tuesday after Columbus/Veterans/Labor
   Day). Shutdown weeks (Oct 2013, Oct–mid-Nov 2025) are absent in Quick Stats, not backfilled:
   Nov 2025 report's last condition week = 28 Sep. Fixed: progress stage HARVESTED mixed grain and
-  silage -> SILAGE_HARVESTED split out.
-- Next: features (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
+  silage -> SILAGE_HARVESTED split out. Weather available_date = the day itself (public at end of
+  day), so a report uses weather through the day before.
+- Done: features v1 (src/features.py -> features_state 1,428 rows = 102 reports × 14 states;
+  features_us 102 rows; also as DuckDB tables). Levels at cutoff + "new since previous cutoff"
+  (Aug: since July WASDE). Condition ge/ci/d_ge/d_ci/cond_age_days; progress silking/dented/
+  mature pct + silk50_day; drought pct_d2/dsci/d_dsci; weather gdd/kdd(>30°C)/prcp/vpd/soil
+  moisture/surface pressure (test) + kdd_silk (±14 d around 50% silking); *_anom vs mean of
+  EARLIER seasons only (1991+). US row: NASS US condition/progress + acre-weighted weather/drought.
+  truncation_test(): recompute on tables cut at report date -> 0 mismatches.
+- OPEN: 1991–1999 weather (normals only) incomplete: 96 files missing (WI partly; MO, ND, MI, TX, KY
+  none) after Open-Meteo rate limit. Rerun `python -m src.ingest_weather` later, then src.db and
+  src.features. Until then those 5 states have no 2000 anomalies. `--offline` builds from cache.
+- Next: Baseline A (trend) / B (trend + condition), then Ridge/Lasso, national aggregation. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.
