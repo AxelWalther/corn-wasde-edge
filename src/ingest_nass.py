@@ -153,20 +153,29 @@ def download_yield_forecasts() -> pd.DataFrame:
     ]
 
 
-def download_us_final_yield(first: int = 1980, last: int = 2025) -> pd.DataFrame:
-    """US corn-for-grain final yield ('YEAR'), for the trend. Pre-2000 years are needed so the
-    trend for early seasons can be fitted on PAST seasons only. One call, cached."""
-    f = RAW / "nass" / f"yield_us_final_{first}_{last}.json"
+def download_final_yield(level: str = "NATIONAL", first: int = 1980, last: int = 2025) -> pd.DataFrame:
+    """Corn-for-grain final yield ('YEAR') by state or US, for past-only trends. Pre-2000 years are
+    needed so early seasons' trends use PAST seasons only. One call per level, cached."""
+    f = RAW / "nass" / f"yield_{level.lower()}_final_{first}_{last}.json"
+    if level == "NATIONAL" and not f.exists():  # earlier cache name
+        old = RAW / "nass" / f"yield_us_final_{first}_{last}.json"
+        f = old if old.exists() else f
     if not f.exists():
         rows = _qs_get({"source_desc": "SURVEY", "commodity_desc": "CORN", "statisticcat_desc": "YIELD",
                         "util_practice_desc": "GRAIN", "unit_desc": "BU / ACRE",
-                        "agg_level_desc": "NATIONAL", "reference_period_desc": "YEAR",
+                        "agg_level_desc": level, "reference_period_desc": "YEAR",
                         "year__GE": first, "year__LE": last})
         f.write_text(json.dumps(rows))
     df = pd.DataFrame(json.loads(f.read_text()))
     df = df[df["prodn_practice_desc"] == "ALL PRODUCTION PRACTICES"]
     df["yield_bu"] = pd.to_numeric(df["Value"].str.replace(",", ""), errors="coerce")
-    return df[["year", "yield_bu"]].astype({"year": int}).sort_values("year").reset_index(drop=True)
+    df["state"] = df["state_name"].where(df["agg_level_desc"] == "STATE", "US TOTAL")
+    return (df[["year", "state", "yield_bu"]].astype({"year": int})
+            .sort_values(["state", "year"]).reset_index(drop=True))
+
+
+def download_us_final_yield(first: int = 1980, last: int = 2025) -> pd.DataFrame:
+    return download_final_yield("NATIONAL", first, last)[["year", "yield_bu"]]
 
 
 def download_all() -> None:
