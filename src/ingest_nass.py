@@ -153,6 +153,22 @@ def download_yield_forecasts() -> pd.DataFrame:
     ]
 
 
+def download_us_final_yield(first: int = 1980, last: int = 2025) -> pd.DataFrame:
+    """US corn-for-grain final yield ('YEAR'), for the trend. Pre-2000 years are needed so the
+    trend for early seasons can be fitted on PAST seasons only. One call, cached."""
+    f = RAW / "nass" / f"yield_us_final_{first}_{last}.json"
+    if not f.exists():
+        rows = _qs_get({"source_desc": "SURVEY", "commodity_desc": "CORN", "statisticcat_desc": "YIELD",
+                        "util_practice_desc": "GRAIN", "unit_desc": "BU / ACRE",
+                        "agg_level_desc": "NATIONAL", "reference_period_desc": "YEAR",
+                        "year__GE": first, "year__LE": last})
+        f.write_text(json.dumps(rows))
+    df = pd.DataFrame(json.loads(f.read_text()))
+    df = df[df["prodn_practice_desc"] == "ALL PRODUCTION PRACTICES"]
+    df["yield_bu"] = pd.to_numeric(df["Value"].str.replace(",", ""), errors="coerce")
+    return df[["year", "yield_bu"]].astype({"year": int}).sort_values("year").reset_index(drop=True)
+
+
 def download_all() -> None:
     out = RAW.parent / "interim"
     out.mkdir(exist_ok=True)

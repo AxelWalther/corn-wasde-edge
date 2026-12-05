@@ -84,5 +84,10 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
 - OPEN: 1991–1999 weather (normals only) incomplete: 96 files missing (WI partly; MO, ND, MI, TX, KY
   none) after Open-Meteo rate limit. Rerun `python -m src.ingest_weather` later, then src.db and
   src.features. Until then those 5 states have no 2000 anomalies. `--offline` builds from cache.
-- Next: Baseline A (trend) / B (trend + condition), then Ridge/Lasso, national aggregation. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
+- Done: baselines (src/nowcast.py; train 2000–2011, leave-one-season-out). MAE / hit rate:
+  no_change 2.79 / –; A_trend 6.12 / 49%; B_cond 4.18 / 55%; B_delta (r ~ Δ%G/E) 2.66 / 68%
+  (32/47, p≈0.01). Real bar = no_change and B_delta; Nov ≈ unpredictable (no_change MAE 1.45).
+  Trend uses US finals 1980..y-1 (data/interim/us_final_yield.csv, latest-revised values).
+  README now fixes evaluation definitions (B_delta = condition baseline, hit-rate rules, trade rule).
+- Next: Ridge/Lasso (must beat B_delta), national aggregation, then trade backtest. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.

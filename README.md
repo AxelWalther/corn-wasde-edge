@@ -10,17 +10,28 @@ its US corn yield estimate, and is that tradable in December corn futures?
 - **Pre-registered success rules:** nowcast beats trend MAE by ≥10%; revision direction hit rate
   > 55% and above the condition baseline; mean trade P&L > 0 after costs (with bootstrap interval).
 
+### Evaluation definitions (fixed 5 Dec 2026, before any model was run on 2012–2025)
+- **Condition baseline** = `B_delta`: OLS of the revision on the change in US % good+excellent since
+  USDA's previous number (chosen because it was the *stronger* condition baseline on 2000–2011).
+- **MAE** is on USDA's number at each report (identical to the revision error once the previous
+  number is known). Reported against the trend (the rule above) **and** against "no change".
+- **Hit rate:** sign(predicted revision) = sign(actual revision). Reports with an actual revision of 0
+  are excluded; a predicted 0 counts as a miss.
+- **Test protocol:** 2012–2025 run once, each season refit on all earlier seasons (expanding window).
+- **Trade rule:** 1 December contract, long if a cut is predicted, short if a raise, flat if 0; entry
+  at the settle before the report, exit at the report-day settle. No tuned thresholds or sizing.
+
 ## Status
 - [x] Step 1: target data found (NASS Crop Production Historical Track Records)
-- [ ] Step 2: ingestion (NASS condition, weather, prices, COT) into DuckDB
-- [ ] Step 3: features + nowcast
+- [x] Step 2: ingestion (NASS condition, weather, prices, COT) into DuckDB (Dec-contract prices pending)
+- [ ] Step 3: features + nowcast (features and baselines done; Ridge/Lasso next)
 - [ ] Step 4: signal + backtest
 - [ ] Step 5–6: MCP server + agent pre-report note
 - [ ] Step 7: results write-up
 
 ## Setup
 ```bash
-python -m venv .venv && source .venv/bin/activate
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env   # add your NASS Quick Stats key
 ```
