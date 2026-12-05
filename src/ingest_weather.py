@@ -47,15 +47,24 @@ def _fetch(lat: float, lon: float, year: int) -> dict:
         "daily": ",".join(DAILY), "timezone": "America/Chicago",
     }
     for attempt in range(6):
-        r = requests.get(URL, params=params, timeout=120)
+        try:
+            r = requests.get(URL, params=params, timeout=120)
+        except (requests.ConnectionError, requests.Timeout) as e:  # resets, dropped TLS handshakes
+            wait = 10 * (attempt + 1)
+            print(f"  {type(e).__name__} at ({lat}, {lon}) {year}, retry in {wait}s")
+            time.sleep(wait)
+            continue
         if r.status_code == 429:  # free tier: per-minute / per-hour limits
             wait = 60 * (attempt + 1)
             print(f"  rate limited, sleeping {wait}s")
             time.sleep(wait)
             continue
+        if r.status_code >= 500:  # transient server error
+            time.sleep(10 * (attempt + 1))
+            continue
         r.raise_for_status()
         return r.json()
-    raise RuntimeError("Still rate limited; rerun later (cached files are kept).")
+    raise RuntimeError("Still failing after 6 tries; rerun later (cached files are kept).")
 
 
 def download_all() -> pd.DataFrame:
@@ -117,5 +126,8 @@ def download_drought() -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    download_drought()   # fast (~20 calls)
+    import sys
+
+    if "--force-drought" in sys.argv or not (RAW.parents[1] / "interim" / "drought_monitor.csv").exists():
+        download_drought()   # fast (~20 calls); skipped on reruns once the csv exists
     download_all()       # slow (Open-Meteo)

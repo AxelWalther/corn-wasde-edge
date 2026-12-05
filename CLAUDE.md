@@ -35,8 +35,14 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
 ## Status (5 Dec 2026)
 - Done: target parsed (src/ingest_nass.py: 76 Sep–Nov revisions; Oct 2013/2025 missing → Nov vs Sep).
   Momentum check (2000–2011): the next revision has the same sign ~15/23 times.
-- Written but UNTESTED (cloud sandbox was blocked): `python -m src.ingest_nass --download`,
-  `python -m src.ingest_prices`, `python -m src.ingest_weather`. First job: run them and fix errors.
+- Downloaders RUN OK on the laptop (5 Dec 2026, .venv, Python 3.12). Outputs in data/interim/:
+  nass_condition 85,209 rows (46 states + US); nass_progress 50,282; nass_yield_forecasts 4,600
+  (US Aug–Nov matches the track record 102/102); corn_futures_front 6,370 days (from 17 Jul 2000);
+  cot_corn_legacy 1,509 wks; cot_corn_disagg 1,069 wks; drought_monitor 13,570 (10 states × 1,357
+  maps); weather_daily 55,640 (10 states × 26 yrs × 214 days, no nulls).
+  Fix: ingest_weather retries connection resets/5xx; drought skipped on rerun unless --force-drought.
+- Drought Monitor cleanup for features: rename column `None` → pct_no_drought; D0–D4 are cumulative;
+  available_date = MapDate (Tuesday) + 2 days (Thursday release).
 - TODO July WASDE corn yield 2000–2025 (needed for the August event r = Aug − July WASDE):
   WASDE text files are on ESMIS, listing at
   https://esmis.nal.usda.gov/publication/world-agricultural-supply-and-demand-estimates?page=N
