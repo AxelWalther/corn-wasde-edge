@@ -1,3 +1,86 @@
-"""Open-Meteo historical (ERA5) daily weather per state corn-area point.
-Variables: tmax/tmin (GDD, killing degree days), precip, RH, VPD, soil moisture, ET0, surface pressure.
+"""Open-Meteo historical (ERA5) daily weather for corn-belt points, Apr-Oct 2000-2025.
+
+Run on your laptop:  python -m src.ingest_weather
+Raw JSON is cached per (point, year), so a rerun resumes after a rate-limit stop.
+
+Points: 2 rough corn-area points per top-10 state (approximate, from where corn is
+concentrated). Refinement later: weight by NASS county production.
 """
+import json
+import time
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+URL = "https://archive-api.open-meteo.com/v1/archive"
+RAW = Path(__file__).resolve().parents[1] / "data" / "raw" / "weather"
+YEARS = range(2000, 2026)
+
+# Verified names (test call 5 Dec 2026). Pressure is a test feature only: keep it if Lasso keeps it.
+DAILY = [
+    "temperature_2m_max", "temperature_2m_min", "precipitation_sum",
+    "relative_humidity_2m_mean", "vapour_pressure_deficit_max",
+    "soil_moisture_0_to_7cm_mean", "soil_moisture_7_to_28cm_mean",
+    "et0_fao_evapotranspiration", "surface_pressure_mean",
+]
+
+POINTS = {  # state: [(lat, lon), ...]
+    "IOWA": [(42.6, -93.6), (41.3, -94.8)],
+    "ILLINOIS": [(40.6, -89.2), (41.5, -88.6)],
+    "NEBRASKA": [(41.0, -97.5), (40.6, -99.0)],
+    "MINNESOTA": [(44.3, -94.5), (43.8, -93.0)],
+    "INDIANA": [(40.5, -86.3), (39.6, -86.9)],
+    "SOUTH DAKOTA": [(43.8, -97.5), (44.8, -98.3)],
+    "KANSAS": [(39.0, -97.5), (37.8, -100.5)],
+    "OHIO": [(40.5, -83.5), (41.0, -84.2)],
+    "WISCONSIN": [(43.0, -89.5), (44.0, -90.5)],
+    "MISSOURI": [(39.6, -93.0), (39.3, -91.3)],
+}
+
+
+def _fetch(lat: float, lon: float, year: int) -> dict:
+    params = {
+        "latitude": lat, "longitude": lon,
+        "start_date": f"{year}-04-01", "end_date": f"{year}-10-31",
+        "daily": ",".join(DAILY), "timezone": "America/Chicago",
+    }
+    for attempt in range(6):
+        r = requests.get(URL, params=params, timeout=120)
+        if r.status_code == 429:  # free tier: per-minute / per-hour limits
+            wait = 60 * (attempt + 1)
+            print(f"  rate limited, sleeping {wait}s")
+            time.sleep(wait)
+            continue
+        r.raise_for_status()
+        return r.json()
+    raise RuntimeError("Still rate limited; rerun later (cached files are kept).")
+
+
+def download_all() -> pd.DataFrame:
+    RAW.mkdir(parents=True, exist_ok=True)
+    frames = []
+    for state, pts in POINTS.items():
+        for i, (lat, lon) in enumerate(pts):
+            for y in YEARS:
+                f = RAW / f"{state.replace(' ', '_')}_{i}_{y}.json"
+                if not f.exists():
+                    f.write_text(json.dumps(_fetch(lat, lon, y)))
+                    time.sleep(1.0)
+                d = pd.DataFrame(json.loads(f.read_text())["daily"])
+                d["state"], d["point"] = state, i
+                frames.append(d)
+        print(f"{state} done")
+    df = pd.concat(frames, ignore_index=True).rename(columns={"time": "date"})
+    df["date"] = pd.to_datetime(df["date"])
+    # State daily value = mean over its points
+    daily = df.drop(columns="point").groupby(["state", "date"], as_index=False).mean()
+    out = RAW.parents[1] / "interim"
+    out.mkdir(exist_ok=True)
+    daily.to_csv(out / "weather_daily.csv", index=False)
+    print(f"weather_daily: {len(daily):,} rows")
+    return daily
+
+
+if __name__ == "__main__":
+    download_all()

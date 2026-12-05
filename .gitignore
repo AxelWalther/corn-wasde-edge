@@ -6,3 +6,6 @@ __pycache__/
 data/*.duckdb
 data/raw/*.json
 data/raw/*.csv
+data/raw/nass/
+data/raw/weather/
+data/interim/
