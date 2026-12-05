@@ -89,5 +89,11 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
   (32/47, p≈0.01). Real bar = no_change and B_delta; Nov ≈ unpredictable (no_change MAE 1.45).
   Trend uses US finals 1980..y-1 (data/interim/us_final_yield.csv, latest-revised values).
   README now fixes evaluation definitions (B_delta = condition baseline, hit-rate rules, trade rule).
-- Next: Ridge/Lasso (must beat B_delta), national aggregation, then trade backtest. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
+- Done: national Ridge/Lasso (src/models.py; nested LOSO, scaler in Pipeline, λ by inner LOSO,
+  squared loss). Train MAE / hit: Lasso 2.51 / 66% (31/47), Ridge 2.62 / 64%, B_delta 2.66 / 68%.
+  Paired loss-diff vs B_delta not significant (Lasso t=-0.72). Lasso keeps d_ci, kdd_season_anom,
+  kdd_30d_anom, prcp_season_anom (sign NEGATIVE: suspicious), prev_dev; surface pressure 0/12
+  folds -> dropped. Nov: every model worse than no_change.
+- Next: check rainfall sign, state-level model + aggregation, decide Nov rule, then trade backtest.
+  Few decisions left on the 48 train reports (forking-paths risk). (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.
