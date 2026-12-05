@@ -43,12 +43,12 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
   Fix: ingest_weather retries connection resets/5xx; drought skipped on rerun unless --force-drought.
 - Drought Monitor cleanup for features: rename column `None` → pct_no_drought; D0–D4 are cumulative;
   available_date = MapDate (Tuesday) + 2 days (Thursday release).
-- TODO July WASDE corn yield 2000–2025 (needed for the August event r = Aug − July WASDE):
-  WASDE text files are on ESMIS, listing at
-  https://esmis.nal.usda.gov/publication/world-agricultural-supply-and-demand-estimates?page=N
-  (~71 pages, ~10 releases each), files named wasde07YY.txt. In recent files the US corn row is the
-  3rd "Yield per Harvested Acre" line (values ~150–190), and the last number is the July projection
-  (e.g. 2026: "179.3 186.5 183.0* 183.0*" → 183.0). Older formats may differ: verify a few years by hand.
+- Done: July WASDE US corn yield 2000–2025 (src/ingest_wasde.py -> data/interim/wasde_july_corn_yield.csv,
+  26/26 years, matched line saved per year). Crawls ESMIS listing (folder ids not guessable).
+  .txt where published; 2011–2016 only .xls (read with calamine); 2013 uses the ORIG file (as first
+  published, not R1). Parser: first upper-case CORN block -> yield row -> last number (= July).
+  Train Aug revisions (2000–2011): mean +0.1, mean |r| 4.7 bu, 5 cuts / 7 raises.
+  By-product: data/interim/wasde_release_dates.csv (all WASDE dates since 1973).
 - TODO release calendar: exact Crop Production release date for each (year, month).
 - Next: DuckDB tables, features (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.

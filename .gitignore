@@ -9,3 +9,4 @@ data/raw/*.csv
 data/raw/nass/
 data/raw/weather/
 data/interim/
+data/raw/wasde/

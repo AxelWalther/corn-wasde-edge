@@ -8,3 +8,4 @@ statsmodels
 matplotlib
 yfinance
 jupyter
+python-calamine
