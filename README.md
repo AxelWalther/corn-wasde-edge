@@ -21,6 +21,24 @@ its US corn yield estimate, and is that tradable in December corn futures?
 - **Trade rule:** 1 December contract, long if a cut is predicted, short if a raise, flat if 0; entry
   at the settle before the report, exit at the report-day settle. No tuned thresholds or sizing.
 
+### Frozen model (5 Dec 2026, code: `src/final_model.py`; test runner: `src/final_test.py`)
+Chosen on 2000–2011 only. All candidates were statistically tied there (Lasso MAE 2.51, condition
+baseline 2.66, no change 2.79; paired differences |t| < 1.2), so the choice is fixed now instead of
+being tuned further on the same 48 reports.
+- **Model:** national Lasso on 25 features (condition levels and changes since USDA's previous number,
+  drought, weather anomalies vs earlier seasons only, crop stage, USDA's previous number vs trend,
+  month dummies). Standardised inside a Pipeline; λ by leave-one-season-out CV within each refit.
+  Surface pressure dropped (Lasso kept it in 0/12 folds).
+- **November:** predicted revision = 0 (no change), so no November trade. Every model was worse than
+  no change in November on 2000–2011.
+- **Hit-rate rule** is evaluated on **Aug–Oct reports** for all models compared (frozen model and
+  `B_delta` alike), because the frozen model deliberately makes no November call.
+- **Costs:** 1.0 ¢/bu round trip = $50 per contract (fees + ~3 ticks of report-day slippage).
+- **Bootstrap:** 95% interval of mean P&L per trade, resampling whole seasons (10,000 draws).
+- **Prices:** December-contract settles (Bloomberg). If unavailable, the Yahoo front-month proxy is used
+  and labelled as such (Sep reports untradable).
+- **Secondary (not a pre-registered rule):** state-level condition baseline, reported for context.
+
 ## Status
 - [x] Step 1: target data found (NASS Crop Production Historical Track Records)
 - [x] Step 2: ingestion (NASS condition, weather, prices, COT) into DuckDB (Dec-contract prices pending)

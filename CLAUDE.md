@@ -94,6 +94,14 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
   Paired loss-diff vs B_delta not significant (Lasso t=-0.72). Lasso keeps d_ci, kdd_season_anom,
   kdd_30d_anom, prcp_season_anom (sign NEGATIVE: suspicious), prev_dev; surface pressure 0/12
   folds -> dropped. Nov: every model worse than no_change.
-- Next: check rainfall sign, state-level model + aggregation, decide Nov rule, then trade backtest.
-  Few decisions left on the 48 train reports (forking-paths risk). (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
+- Rainfall sign: negative only conditional on %G/E (wet years: ratings overstate yield); driven by
+  2010 (coef -0.69 -> -0.08 without it). Kept, not removed by hand. Idea: night Tmin in grain fill.
+- State-level model (src/state_model.py): no better than national (12 seasons is the real sample);
+  state B_delta 2.56 / 68% slightly better than national B_delta. Secondary result only.
+- SPEC FROZEN (README "Frozen model"; src/final_model.py): national Lasso, Nov = no change,
+  hit rate on Aug–Oct, cost 1 ¢/bu round trip. src/backtest.py (season block bootstrap) and
+  src/final_test.py (one-time runner: needs --run-once, refuses if results/ exists, records commit;
+  dry-run tested on train seasons). Train dev check (2004–2011, Yahoo proxy): 16 trades, mean +$91,
+  CI [-268, +462]. Correct revision calls can still lose (2005 Aug/Oct): market trades vs consensus.
+- Next: get Dec prices (Bloomberg) -> run `python -m src.final_test --run-once` ONCE. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.
