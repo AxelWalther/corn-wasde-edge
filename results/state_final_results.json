@@ -1,0 +1,159 @@
+{
+  "run_at": "2026-12-06T13:52:52",
+  "git_commit": "232b6614ee0ad702252ce84a2aec9e0080750eaf",
+  "frozen": "ridge+state",
+  "benchmark": "no_change+pooled",
+  "rules": {
+    "R1_crps_improvement_ge_3pct": {
+      "crps_frozen": 3.861,
+      "crps_benchmark": 4.012,
+      "improvement": 0.038,
+      "t_clustered": -2.58,
+      "seasons_better": "11/14",
+      "n": 446,
+      "pass": true
+    },
+    "R2_significant_t_below_minus2": {
+      "t": -2.58,
+      "pass": true
+    },
+    "R3_cov80_in_70_90": {
+      "cov80": 0.778,
+      "pass": true
+    }
+  },
+  "secondary": {
+    "by_horizon": {
+      "Aug": {
+        "crps_frozen": 5.848,
+        "crps_benchmark": 5.816,
+        "improvement": -0.006,
+        "t_clustered": 0.35,
+        "seasons_better": "8/14",
+        "n": 446
+      },
+      "Sep": {
+        "crps_frozen": 4.881,
+        "crps_benchmark": 4.951,
+        "improvement": 0.014,
+        "t_clustered": -1.56,
+        "seasons_better": "10/14",
+        "n": 446
+      },
+      "Oct": {
+        "crps_frozen": 4.333,
+        "crps_benchmark": 4.478,
+        "improvement": 0.032,
+        "t_clustered": -2.34,
+        "seasons_better": "8/12",
+        "n": 383
+      },
+      "Nov": {
+        "crps_frozen": 3.861,
+        "crps_benchmark": 4.012,
+        "improvement": 0.038,
+        "t_clustered": -2.58,
+        "seasons_better": "11/14",
+        "n": 446
+      }
+    },
+    "kalshi_states_nov": {
+      "crps_frozen": 2.734,
+      "crps_benchmark": 2.82,
+      "improvement": 0.03,
+      "t_clustered": -0.76,
+      "seasons_better": "8/14",
+      "n": 70
+    },
+    "scores_by_model_horizon": [
+      {
+        "model": "no_change+pooled",
+        "h": "Aug",
+        "n": 446.0,
+        "crps": 5.816,
+        "mae": 7.971,
+        "cov50": 0.516,
+        "cov80": 0.812,
+        "cov90": 0.904,
+        "brier_up": 0.249
+      },
+      {
+        "model": "no_change+pooled",
+        "h": "Nov",
+        "n": 446.0,
+        "crps": 4.012,
+        "mae": 5.399,
+        "cov50": 0.522,
+        "cov80": 0.796,
+        "cov90": 0.859,
+        "brier_up": 0.243
+      },
+      {
+        "model": "no_change+pooled",
+        "h": "Oct",
+        "n": 383.0,
+        "crps": 4.478,
+        "mae": 6.091,
+        "cov50": 0.525,
+        "cov80": 0.791,
+        "cov90": 0.883,
+        "brier_up": 0.245
+      },
+      {
+        "model": "no_change+pooled",
+        "h": "Sep",
+        "n": 446.0,
+        "crps": 4.951,
+        "mae": 6.735,
+        "cov50": 0.518,
+        "cov80": 0.812,
+        "cov90": 0.91,
+        "brier_up": 0.247
+      },
+      {
+        "model": "ridge+state",
+        "h": "Aug",
+        "n": 446.0,
+        "crps": 5.848,
+        "mae": 8.062,
+        "cov50": 0.518,
+        "cov80": 0.8,
+        "cov90": 0.897,
+        "brier_up": 0.254
+      },
+      {
+        "model": "ridge+state",
+        "h": "Nov",
+        "n": 446.0,
+        "crps": 3.861,
+        "mae": 5.356,
+        "cov50": 0.439,
+        "cov80": 0.778,
+        "cov90": 0.852,
+        "brier_up": 0.244
+      },
+      {
+        "model": "ridge+state",
+        "h": "Oct",
+        "n": 383.0,
+        "crps": 4.333,
+        "mae": 6.043,
+        "cov50": 0.467,
+        "cov80": 0.765,
+        "cov90": 0.859,
+        "brier_up": 0.242
+      },
+      {
+        "model": "ridge+state",
+        "h": "Sep",
+        "n": 446.0,
+        "crps": 4.881,
+        "mae": 6.758,
+        "cov50": 0.522,
+        "cov80": 0.785,
+        "cov90": 0.91,
+        "brier_up": 0.248
+      }
+    ]
+  }
+}
