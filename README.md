@@ -21,14 +21,18 @@ its US corn yield estimate, and is that tradable in December corn futures?
 - **Trade rule:** 1 December contract, long if a cut is predicted, short if a raise, flat if 0; entry
   at the settle before the report, exit at the report-day settle. No tuned thresholds or sizing.
 
-### Frozen model (5 Dec 2026, code: `src/final_model.py`; test runner: `src/final_test.py`)
-Chosen on 2000–2011 only. All candidates were statistically tied there (Lasso MAE 2.51, condition
-baseline 2.66, no change 2.79; paired differences |t| < 1.2), so the choice is fixed now instead of
-being tuned further on the same 48 reports.
-- **Model:** national Lasso on 25 features (condition levels and changes since USDA's previous number,
-  drought, weather anomalies vs earlier seasons only, crop stage, USDA's previous number vs trend,
-  month dummies). Standardised inside a Pipeline; λ by leave-one-season-out CV within each refit.
-  Surface pressure dropped (Lasso kept it in 0/12 folds).
+### Frozen model (5 Dec 2026, amended 6 Dec 2026; code: `src/final_model.py`; runner: `src/final_test.py`)
+Chosen on 2000–2011 only. All candidates were statistically tied there (paired differences
+|t| < 1.2), so the choice is fixed now instead of being tuned further on the same 48 reports.
+- **Model:** national **Ridge** on 25 features (condition levels and changes since USDA's previous
+  number, drought, weather anomalies vs earlier seasons only, crop stage, USDA's previous number vs
+  trend, month dummies). Standardised inside a Pipeline; λ by leave-one-season-out CV within each
+  refit. Surface pressure dropped (Lasso kept it in 0/12 folds).
+- **Amendment (6 Dec 2026, no 2012–2025 result seen):** the model was first frozen as a Lasso
+  (train MAE 2.51). Completing the 1991–1999 weather used for the normals, a planned data fix, moved
+  the Lasso to MAE 2.84 / hit 62% (worse than no change, 2.79): its selected feature set jumped in two
+  CV folds. Ridge, which shrinks instead of selecting, moved only from 2.62 to 2.68 (hit 66%; condition
+  baseline 2.66 / 68%). Ridge was frozen for stability.
 - **November:** predicted revision = 0 (no change), so no November trade. Every model was worse than
   no change in November on 2000–2011.
 - **Hit-rate rule** is evaluated on **Aug–Oct reports** for all models compared (frozen model and

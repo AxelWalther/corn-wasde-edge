@@ -103,5 +103,10 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
   src/final_test.py (one-time runner: needs --run-once, refuses if results/ exists, records commit;
   dry-run tested on train seasons). Train dev check (2004–2011, Yahoo proxy): 16 trades, mean +$91,
   CI [-268, +462]. Correct revision calls can still lose (2005 Aug/Oct): market trades vs consensus.
-- Next: get Dec prices (Bloomberg) -> run `python -m src.final_test --run-once` ONCE. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
+- 6 Dec 2026: 1991–1999 weather complete (980 files, weather_daily 104,860 rows). With full normals the
+  Lasso fell to 2.84 / 62% on train (selection jumped in 2 folds); Ridge 2.68 / 66%. FROZEN MODEL
+  SWITCHED TO RIDGE (README amendment; src/final_model.py MODEL_NAME = frozen_ridge). No test result
+  seen. Dev backtest (Ridge, 2004–2011, Yahoo proxy): 16 trades, mean +$23, CI [-281, +318].
+- Next: Bloomberg (Dec prices + consensus) -> pre-register consensus analysis in README ->
+  `python -m src.final_test --run-once` ONCE. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.

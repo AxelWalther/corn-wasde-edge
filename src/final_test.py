@@ -17,7 +17,7 @@ import pandas as pd
 
 from src.backtest import legs_bloomberg, legs_yahoo, summary, trades
 from src.db import INTERIM, ROOT
-from src.final_model import NO_CHANGE_MONTHS, expanding_predictions, load_national
+from src.final_model import MODEL_NAME, NO_CHANGE_MONTHS, expanding_predictions, load_national
 from src.nowcast import hit, scores, trend_for
 
 ALL = range(2000, 2026)
@@ -45,12 +45,12 @@ def baseline_predictions(d: pd.DataFrame) -> pd.DataFrame:
 
 def preregistered_rules(s_all: pd.DataFrame, dir_hits: dict, pnl: dict) -> dict:
     m = s_all.set_index("model")
-    improve = 1 - m.loc["frozen_lasso", "mae"] / m.loc["A_trend", "mae"]
+    improve = 1 - m.loc[MODEL_NAME, "mae"] / m.loc["A_trend", "mae"]
     return {
         "1_mae_vs_trend": {"improvement": round(float(improve), 3), "pass": bool(improve >= 0.10)},
-        "2_hit_rate": {"frozen": dir_hits["frozen_lasso"], "B_delta": dir_hits["B_delta"],
-                       "pass": bool(dir_hits["frozen_lasso"] > 0.55
-                                    and dir_hits["frozen_lasso"] > dir_hits["B_delta"])},
+        "2_hit_rate": {"frozen": dir_hits[MODEL_NAME], "B_delta": dir_hits["B_delta"],
+                       "pass": bool(dir_hits[MODEL_NAME] > 0.55
+                                    and dir_hits[MODEL_NAME] > dir_hits["B_delta"])},
         "3_trade_pnl": {**pnl, "pass": bool(pnl["mean_usd"] > 0)},
     }
 
@@ -69,7 +69,7 @@ def main(allow_proxy: bool) -> None:
     s_all = s[s["month"] == "All"]
     dm = preds[preds["month"].isin(DIRECTION_MONTHS)]
     dir_hits = {k: round(float(hit(g["r"], g["r_hat"]).mean()), 3) for k, g in dm.groupby("model")}
-    t = trades(preds[preds["model"] == "frozen_lasso"], legs)
+    t = trades(preds[preds["model"] == MODEL_NAME], legs)
     pnl = summary(t)
     pnl = {k: (float(v) if isinstance(v, (np.floating, np.integer)) else v) for k, v in pnl.items()}
 

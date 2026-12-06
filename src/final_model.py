@@ -1,8 +1,12 @@
-"""THE FROZEN MODEL (spec fixed 5 Dec 2026, before any 2012-2025 run). Do not edit after the test.
+"""THE FROZEN MODEL (spec fixed 5 Dec 2026; model switched Lasso -> Ridge 6 Dec 2026, still before
+any 2012-2025 run). Do not edit after the test.
 
-  Revision model  national Lasso on FROZEN_FEATURES; Pipeline(median impute, standardise, Lasso);
-                  lambda chosen on the grid ALPHAS['lasso'] by leave-one-season-out CV on the
+  Revision model  national Ridge on FROZEN_FEATURES; Pipeline(median impute, standardise, Ridge);
+                  lambda chosen on the grid ALPHAS['ridge'] by leave-one-season-out CV on the
                   training seasons of each refit (squared loss).
+  Why Ridge       completing the 1991-1999 weather normals (a small data correction) moved the
+                  Lasso from MAE 2.51 to 2.84 on 2000-2011 (its feature selection jumped in two
+                  folds); Ridge, which shrinks instead of selecting, moved only 2.62 -> 2.68.
   November        r_hat = 0 (no change): every model was worse than no change on 2000-2011.
   Refit           expanding window: the forecast for season y is fitted on all seasons < y.
   Trade           long 1 Dec contract if r_hat < 0 (cut), short if r_hat > 0, flat if 0.
@@ -17,6 +21,8 @@ from src.db import DB
 from src.models import CONTEXT, LEVEL, NEW, design, make_search
 
 FROZEN_FEATURES = NEW + LEVEL + CONTEXT          # surface pressure dropped (Lasso kept it 0/12)
+MODEL_KIND = "ridge"
+MODEL_NAME = "frozen_ridge"
 NO_CHANGE_MONTHS = {"Nov"}
 MIN_TRAIN_SEASONS = 4                            # the first refits need some history
 
@@ -35,7 +41,7 @@ def load_national(years: range) -> pd.DataFrame:
 
 def fit(train: pd.DataFrame):
     """Frozen model fitted on `train` (lambda by inner leave-one-season-out)."""
-    return make_search("lasso").fit(train[FROZEN_FEATURES], train["r"], groups=train["year"])
+    return make_search(MODEL_KIND).fit(train[FROZEN_FEATURES], train["r"], groups=train["year"])
 
 
 def predict(model, rows: pd.DataFrame) -> np.ndarray:
@@ -55,5 +61,5 @@ def expanding_predictions(d: pd.DataFrame, years: range) -> pd.DataFrame:
                    .assign(r_hat=predict(m, te), alpha=m.best_params_["model__alpha"]))
     p = pd.concat(out, ignore_index=True)
     p["y_hat"] = p["prev_yield_bu"] + p["r_hat"]
-    p["model"] = "frozen_lasso"
+    p["model"] = MODEL_NAME
     return p
