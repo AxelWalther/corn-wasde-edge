@@ -111,6 +111,10 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
   the same one-shot test if data/interim/consensus_yield.csv exists). Template Consensus sheet has
   survey_date (loader drops surveys dated on/after the report). requirements.txt pinned.
   GitHub remote: github.com/AxelWalther/corn-wasde-edge (PUBLIC): never commit data/keys.
-- Next: Bloomberg (Dec prices + consensus) -> `python -m src.ingest_bloomberg` ->
+- 6 Dec 2026: options pre-registered as S5 (README; final_test.options_analysis, runs if
+  dec_corn_report_trades.csv has implied vols). Template has IVyy sheets (ATM call/put IV, 25-delta
+  call/put IV; read BY POSITION; verify field names with FLDS on the terminal). Options inform the
+  trade only, never the frozen model. Dry-run on fake train-year data OK.
+- Next: Bloomberg (Dec prices + consensus + implied vols) -> `python -m src.ingest_bloomberg` ->
   `python -m src.final_test --run-once` ONCE -> commit results/ -> write-up. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.

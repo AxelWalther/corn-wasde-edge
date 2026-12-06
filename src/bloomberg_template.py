@@ -19,6 +19,12 @@ OUT_DIR = ROOT / "data" / "bloomberg"
 TEMPLATE = OUT_DIR / "bbg_dec_corn_template.xlsx"
 YEARS = range(2000, 2026)
 FIELDS = ["PX_SETTLE", "PX_LAST", "PX_VOLUME", "OPEN_INT"]
+# Options on the Dec future (secondary analysis S5). Separate 'IVyy' sheets so a field the terminal
+# rejects cannot break the price sheets. Columns are read BY POSITION, so if FLDS shows other names
+# for corn, replace the field in the header row and in the formula, keeping the order:
+#   ATM call IV, ATM put IV, 25-delta call IV, 25-delta put IV   (all in vol points, e.g. 24.5)
+OPT_FIELDS = ["HIST_CALL_IMP_VOL", "HIST_PUT_IMP_VOL",
+              "1M_CALL_IMP_VOL_25DELTA_DFLT", "1M_PUT_IMP_VOL_25DELTA_DFLT"]
 REPORT_MONTHS = ["Aug", "Sep", "Oct", "Nov"]
 CONSENSUS_COLUMNS = ["year", "month", "survey_avg_bu", "survey_low_bu", "survey_high_bu",
                      "n_analysts", "survey_date", "source_or_ticker"]
@@ -40,6 +46,11 @@ README = [
     "   Leave blank what you cannot find; partial coverage is fine. Search the terminal news for e.g.",
     "   'USDA crop production survey corn yield', or ask the help desk (F1 F1) for the survey tickers.",
     "   Use ONE source for all years if possible (Bloomberg survey, else Reuters), not a mix.",
+    "3b. IVyy sheets (options, for analysis S5): implied vols on options on that Dec contract.",
+    "   Before refreshing, check the field names with  C Z05 Comdty FLDS <GO>  and search 'implied vol'.",
+    "   Keep the column ORDER: ATM call IV, ATM put IV, 25-delta call IV, 25-delta put IV. If a field",
+    "   does not exist, use the closest one (e.g. a 25-delta or 90/110% moneyness vol) and write its",
+    "   name in row 1; a blank column is fine. History before ~2008 may be patchy: that is fine.",
     "4. Make a values-only copy: on every sheet select all, Copy, Paste Special -> Values.",
     "   Save as data/bloomberg/bbg_dec_corn_export.xlsx (keep the sheet names).",
     "5. Back home: python -m src.ingest_bloomberg",
@@ -57,12 +68,16 @@ def sheet_name(year: int) -> str:
     return f"CZ{year % 100:02d}"
 
 
-def bdh_formula(year: int) -> str:
+def iv_sheet_name(year: int) -> str:
+    return f"IV{year % 100:02d}"
+
+
+def bdh_formula(year: int, fields: list[str] = FIELDS) -> str:
     """Daily history for the whole contract year (the contract expires mid-December).
 
     Options: Dir=V vertical, Dts=S show dates, Sort=A oldest first, Days=T trading days only.
     """
-    return (f'=BDH("{ticker(year)}","{",".join(FIELDS)}","{year}0101","{year}1231",'
+    return (f'=BDH("{ticker(year)}","{",".join(fields)}","{year}0101","{year}1231",'
             f'"Dir=V","Dts=S","Sort=A","Days=T")')
 
 
@@ -92,6 +107,13 @@ def build_template(path: Path = TEMPLATE) -> Path:
             s.cell(1, j, h).font = BOLD
             s.column_dimensions[get_column_letter(j)].width = 13
         s.cell(2, 1, bdh_formula(y))  # BDH fills A2:E<n> itself
+
+    for y in YEARS:
+        s = wb.create_sheet(iv_sheet_name(y))
+        for j, h in enumerate(["date"] + OPT_FIELDS, 1):
+            s.cell(1, j, h).font = BOLD
+            s.column_dimensions[get_column_letter(j)].width = 30 if j > 1 else 13
+        s.cell(2, 1, bdh_formula(y, OPT_FIELDS))
 
     con = wb.create_sheet("Consensus")
     heads = CONSENSUS_COLUMNS

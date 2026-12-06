@@ -15,7 +15,7 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-from src.backtest import legs_bloomberg, legs_yahoo, summary, trades
+from src.backtest import USD_PER_CENT, legs_bloomberg, legs_yahoo, season_bootstrap, summary, trades
 from src.db import INTERIM, ROOT
 from src.final_model import MODEL_NAME, NO_CHANGE_MONTHS, expanding_predictions, load_national
 from src.nowcast import hit, scores, trend_for
@@ -97,6 +97,96 @@ def consensus_analysis(p: pd.DataFrame, legs: pd.DataFrame, cons: pd.DataFrame) 
             "S3_price_vs_surprise": s3, "S4_trade_vs_consensus": s4}
 
 
+def dec_option_expiry(year: int) -> pd.Timestamp:
+    """CBOT Dec corn options: last Friday at least 2 business days before the last business day of
+    November (weekends only; exchange holidays ignored: at most a day off)."""
+    bdays = pd.bdate_range(f"{year}-11-01", f"{year}-11-30")
+    limit = bdays[-1] - pd.offsets.BDay(2)
+    return limit - pd.offsets.Week(weekday=4) if limit.weekday() != 4 else limit
+
+
+def black76_straddle(f, k, vol, t):
+    """ATM-strike straddle value (c/bu), Black-76 with zero rates; vol in decimals, t in years."""
+    from scipy.stats import norm
+    f, k, vol, t = map(np.asarray, (f, k, vol, t))
+    sd = vol * np.sqrt(t)
+    d1 = (np.log(f / k) + 0.5 * sd ** 2) / sd
+    d2 = d1 - sd
+    call = f * norm.cdf(d1) - k * norm.cdf(d2)
+    put = k * norm.cdf(-d2) - f * norm.cdf(-d1)
+    return call + put
+
+
+STRADDLE_COST_C = 2.0   # c/bu round trip for 2 options (wider spreads than futures): S5d
+
+
+def options_analysis(p: pd.DataFrame, legs: pd.DataFrame) -> dict:
+    """SECONDARY analysis S5 with options on the Dec future (pre-registered in README, not pass/fail).
+
+    S5a expected vs realised move: expected |move| from the ENTRY ATM implied vol (known before the
+        report) = F x IV x sqrt(1/252) x sqrt(2/pi), vs realised |move|; and the vol crush
+        (entry IV - report-day IV, known only after).
+    S5b model trade by expected move: frozen-model P&L in the reports with the smaller vs larger
+        expected move (split at the median over those trades).
+    S5c skew: does the 25-delta risk reversal at entry (calls richer = market leans to a cut) call
+        USDA's direction (Aug-Oct)? Frozen-model P&L when it agrees vs disagrees with the skew.
+    S5d short-straddle benchmark: sell an ATM Dec straddle at entry, buy it back at the report-day
+        close, valued with Black-76 from the implied vols (APPROXIMATE: model prices, no smile,
+        the quoted vol may come from a nearer serial option), 2 c/bu cost.
+    """
+    if "iv_atm_entry" not in legs or legs["iv_atm_entry"].notna().sum() == 0:
+        return {"n_reports_with_iv": 0}
+    cal = pd.read_csv(INTERIM / "release_calendar.csv", parse_dates=["report_date", "entry_date"])
+    L = legs.drop(columns=["report_date", "entry_date"], errors="ignore").merge(
+        cal[["year", "month", "report_date", "entry_date"]], on=["year", "month"])
+    L = L[L["year"].isin(p["year"].unique()) & L["move_c"].notna() & L["iv_atm_entry"].notna()].copy()
+    L["exp_move_c"] = L["entry_settle"] * L["iv_atm_entry"] / 100 * np.sqrt(1 / 252) * np.sqrt(2 / np.pi)
+    L["abs_move_c"] = L["move_c"].abs()
+    s5a = {"n": len(L), "mean_expected_move_c": round(float(L["exp_move_c"].mean()), 2),
+           "mean_realised_move_c": round(float(L["abs_move_c"].mean()), 2),
+           "share_realised_above_expected": round(float((L["abs_move_c"] > L["exp_move_c"]).mean()), 3)}
+    crush = L["iv_atm_entry"] - L["iv_atm_exit"]
+    if crush.notna().any():
+        s5a["mean_vol_crush_pts"] = round(float(crush.mean()), 2)
+
+    t = trades(p, legs[["year", "month", "entry_settle", "exit_settle", "move_c", "contract",
+                        "price_source"]])
+    t = t[t["position"] != 0].merge(L[["year", "month", "exp_move_c", "rr25_entry"]], on=["year", "month"])
+    s5b = {}
+    if len(t):
+        small = t["exp_move_c"] <= t["exp_move_c"].median()
+        s5b = {"small_expected_move": {"n": int(small.sum()), "mean_usd": round(float(t.loc[small, "pnl_usd"].mean()), 1)},
+               "large_expected_move": {"n": int((~small).sum()), "mean_usd": round(float(t.loc[~small, "pnl_usd"].mean()), 1)}}
+
+    d = p[p["month"].isin(DIRECTION_MONTHS)].merge(L[["year", "month", "rr25_entry"]], on=["year", "month"])
+    d = d[d["rr25_entry"].notna()]
+    s5c = {"n": len(d)}
+    if len(d):
+        s5c["hit_skew_vs_usda"] = round(float(hit(d["r"], -d["rr25_entry"]).mean()), 3)   # rr>0 -> cut
+        s5c["hit_model_vs_usda"] = round(float(hit(d["r"], d["r_hat"]).mean()), 3)
+        tc = t[t["rr25_entry"].notna()]
+        agree = np.sign(-tc["rr25_entry"]) == np.sign(tc["r_hat"])
+        s5c["model_pnl_agrees_with_skew"] = {"n": int(agree.sum()), "mean_usd": round(float(tc.loc[agree, "pnl_usd"].mean()), 1) if agree.any() else None}
+        s5c["model_pnl_disagrees_with_skew"] = {"n": int((~agree).sum()), "mean_usd": round(float(tc.loc[~agree, "pnl_usd"].mean()), 1) if (~agree).any() else None}
+
+    S = L[L["iv_atm_exit"].notna()].copy()
+    s5d = {"n": len(S)}
+    if len(S):
+        exp = S["year"].map(dec_option_expiry)
+        t_in = (exp - S["entry_date"]).dt.days / 365
+        t_out = (exp - S["report_date"]).dt.days / 365
+        v_in = black76_straddle(S["entry_settle"], S["entry_settle"], S["iv_atm_entry"] / 100, t_in)
+        v_out = black76_straddle(S["exit_settle"], S["entry_settle"], S["iv_atm_exit"] / 100, t_out)
+        S["pnl_usd"] = USD_PER_CENT * (v_in - v_out - STRADDLE_COST_C)
+        S["position"] = 1.0
+        lo, hi = season_bootstrap(S)
+        s5d.update({"mean_usd": round(float(S["pnl_usd"].mean()), 1), "ci95_low": round(lo, 1),
+                    "ci95_high": round(hi, 1), "win_rate": round(float((S["pnl_usd"] > 0).mean()), 3),
+                    "worst_usd": round(float(S["pnl_usd"].min()), 0)})
+    return {"n_reports_with_iv": len(L), "S5a_expected_vs_realised": s5a,
+            "S5b_model_trade_by_expected_move": s5b, "S5c_skew": s5c, "S5d_short_straddle": s5d}
+
+
 def main(allow_proxy: bool) -> None:
     if OUT.exists():
         sys.exit(f"{OUT} exists: the one-time test has already been run. Not running again.")
@@ -125,6 +215,10 @@ def main(allow_proxy: bool) -> None:
     if cons_file.exists():
         res["secondary_consensus"] = consensus_analysis(
             preds[preds["model"] == MODEL_NAME], legs, pd.read_csv(cons_file))
+    legs_file = INTERIM / "dec_corn_report_trades.csv"
+    if legs_file.exists():
+        res["secondary_options"] = options_analysis(
+            preds[preds["model"] == MODEL_NAME], pd.read_csv(legs_file))
     OUT.write_text(json.dumps(res, indent=2, default=str))
     preds.to_csv(RESULTS / "final_test_predictions.csv", index=False)
     t.to_csv(RESULTS / "final_test_trades.csv", index=False)

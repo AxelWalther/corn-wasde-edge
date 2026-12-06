@@ -60,6 +60,27 @@ report) is available, the test run also reports, on the test reports that have C
 These are reported whatever they show. They are not pass/fail rules, and the frozen model does not
 change.
 
+### Secondary analysis S5 with options (pre-registered 6 Dec 2026, before the test)
+Options on the December future show what the market already prices: implied volatility gives the
+expected size of the report-day move, the 25-delta risk reversal (call vol − put vol) which way the
+market leans. Options data inform the **trade**, not the yield forecast: no options variable enters
+the frozen model. If implied vols are available (Bloomberg `IVyy` sheets), the test run also reports,
+on test reports with data (`src/final_test.py: options_analysis`):
+- **S5a expected vs realised move:** expected |move| from the at-the-money implied vol at the entry
+  close (known before the report) = F × IV × √(1/252) × √(2/π), vs the realised |move|; and the vol
+  crush (entry IV − report-day IV).
+- **S5b model trade by expected move:** frozen-model mean P&L in the half of its trades with the smaller
+  expected move vs the larger half (split at the median).
+- **S5c skew (Aug–Oct):** hit rate of the skew-implied direction (risk reversal > 0 → cut expected)
+  against USDA's revision, next to the frozen model's; frozen-model P&L when it agrees vs disagrees
+  with the skew.
+- **S5d short-straddle benchmark:** sell an at-the-money Dec straddle at the entry close, buy it back at
+  the report-day close; valued with Black-76 from the implied vols (approximate: model prices, no
+  smile), cost 2 ¢/bu round trip; mean P&L, season-bootstrap 95% interval, worst trade.
+
+Same status as S1–S4: reported whatever they show, not pass/fail, fewer than 20 observations =
+descriptive only, and nothing here changes the frozen model or its trade rule.
+
 ## Status
 - [x] Step 1: target data found (NASS Crop Production Historical Track Records)
 - [x] Step 2: ingestion (NASS condition, weather, prices, COT) into DuckDB (Dec-contract prices pending)
