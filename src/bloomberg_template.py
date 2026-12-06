@@ -20,6 +20,8 @@ TEMPLATE = OUT_DIR / "bbg_dec_corn_template.xlsx"
 YEARS = range(2000, 2026)
 FIELDS = ["PX_SETTLE", "PX_LAST", "PX_VOLUME", "OPEN_INT"]
 REPORT_MONTHS = ["Aug", "Sep", "Oct", "Nov"]
+CONSENSUS_COLUMNS = ["year", "month", "survey_avg_bu", "survey_low_bu", "survey_high_bu",
+                     "n_analysts", "survey_date", "source_or_ticker"]
 BOLD = Font(bold=True)
 INPUT = PatternFill("solid", fgColor="FFF2CC")  # cells for you to fill by hand
 
@@ -34,8 +36,10 @@ README = [
     "   If a sheet shows only ONE row, click A2, press F2 then Enter so the add-in redraws it.",
     "3. Consensus sheet (optional, high value): for each report, the analyst survey average US corn",
     "   yield before the report (Bloomberg or Reuters survey). Fill the yellow cells and give the",
-    "   source/ticker. Leave blank what you cannot find. Search the terminal news for e.g.",
+    "   source/ticker. survey_date = the day the survey was PUBLISHED (must be before the report).",
+    "   Leave blank what you cannot find; partial coverage is fine. Search the terminal news for e.g.",
     "   'USDA crop production survey corn yield', or ask the help desk (F1 F1) for the survey tickers.",
+    "   Use ONE source for all years if possible (Bloomberg survey, else Reuters), not a mix.",
     "4. Make a values-only copy: on every sheet select all, Copy, Paste Special -> Values.",
     "   Save as data/bloomberg/bbg_dec_corn_export.xlsx (keep the sheet names).",
     "5. Back home: python -m src.ingest_bloomberg",
@@ -90,8 +94,7 @@ def build_template(path: Path = TEMPLATE) -> Path:
         s.cell(2, 1, bdh_formula(y))  # BDH fills A2:E<n> itself
 
     con = wb.create_sheet("Consensus")
-    heads = ["year", "month", "survey_avg_bu", "survey_low_bu", "survey_high_bu", "n_analysts",
-             "source_or_ticker"]
+    heads = CONSENSUS_COLUMNS
     for j, h in enumerate(heads, 1):
         con.cell(1, j, h).font = BOLD
         con.column_dimensions[get_column_letter(j)].width = 16
@@ -100,7 +103,7 @@ def build_template(path: Path = TEMPLATE) -> Path:
         for m in REPORT_MONTHS:
             con.cell(r, 1, y)
             con.cell(r, 2, m)
-            for j in range(3, 8):
+            for j in range(3, len(heads) + 1):
                 con.cell(r, j).fill = INPUT
             r += 1
 

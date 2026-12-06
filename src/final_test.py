@@ -55,6 +55,48 @@ def preregistered_rules(s_all: pd.DataFrame, dir_hits: dict, pnl: dict) -> dict:
     }
 
 
+def consensus_analysis(p: pd.DataFrame, legs: pd.DataFrame, cons: pd.DataFrame) -> dict:
+    """SECONDARY analyses vs the analyst consensus C (pre-registered in README, not pass/fail).
+
+    S1 accuracy   MAE of the frozen model vs MAE of C, on the same reports; paired difference with a
+                  season-clustered t-stat.
+    S2 direction  Aug-Oct hit rate of the frozen model vs the consensus-implied direction
+                  sign(C - USDA's previous number).
+    S3 prices     correlation of the report-day Dec move with USDA's surprise (Y - C): should be
+                  NEGATIVE (a bigger crop than expected is bearish). Validates the price data.
+    S4 trade      long if the model is BELOW the consensus (USDA likely to surprise low), short if
+                  above; Aug-Oct only; same costs and season bootstrap as the main trade.
+    """
+    import statsmodels.api as sm
+
+    d = p.merge(cons[["year", "month", "survey_avg_bu"]], on=["year", "month"])
+    if d.empty:
+        return {"n_reports_with_consensus": 0}
+    d["ae_model"] = (d["y_hat"] - d["yield_bu"]).abs()
+    d["ae_cons"] = (d["survey_avg_bu"] - d["yield_bu"]).abs()
+    diff = d["ae_model"] - d["ae_cons"]
+    s1 = {"mae_model": round(float(d["ae_model"].mean()), 3), "mae_consensus": round(float(d["ae_cons"].mean()), 3),
+          "n": len(d)}
+    if d["year"].nunique() > 1:
+        fit = sm.OLS(diff, np.ones(len(d))).fit(cov_type="cluster", cov_kwds={"groups": d["year"]})
+        s1["t_clustered"] = round(float(fit.tvalues.iloc[0]), 2)
+    dm = d[d["month"].isin(DIRECTION_MONTHS)]
+    s2 = {"hit_model": round(float(hit(dm["r"], dm["r_hat"]).mean()), 3),
+          "hit_consensus": round(float(hit(dm["r"], dm["survey_avg_bu"] - dm["prev_yield_bu"]).mean()), 3),
+          "n": len(dm)}
+    dl = d.merge(legs, on=["year", "month"], how="left")
+    ok = dl["move_c"].notna()
+    s3 = {"corr_move_vs_surprise": round(float(dl.loc[ok, "move_c"].corr(
+        dl.loc[ok, "yield_bu"] - dl.loc[ok, "survey_avg_bu"])), 3), "n": int(ok.sum())}
+    sp = dm.assign(r_hat=dm["y_hat"] - dm["survey_avg_bu"])     # trade sign vs consensus, not USDA
+    t4 = trades(sp, legs)
+    s4 = {k: (float(v) if isinstance(v, (np.floating, np.integer)) else v)
+          for k, v in summary(t4).items()} if (t4["position"] != 0).any() else {"trades": 0}
+    s4["descriptive_only"] = bool(s4.get("trades", 0) < 20)
+    return {"n_reports_with_consensus": len(d), "S1_accuracy": s1, "S2_direction": s2,
+            "S3_price_vs_surprise": s3, "S4_trade_vs_consensus": s4}
+
+
 def main(allow_proxy: bool) -> None:
     if OUT.exists():
         sys.exit(f"{OUT} exists: the one-time test has already been run. Not running again.")
@@ -79,6 +121,10 @@ def main(allow_proxy: bool) -> None:
            "price_source": pnl["price_source"], "no_change_months": sorted(NO_CHANGE_MONTHS),
            "rules": preregistered_rules(s_all, dir_hits, pnl),
            "hit_rate_aug_oct": dir_hits, "scores": s.to_dict(orient="records")}
+    cons_file = INTERIM / "consensus_yield.csv"
+    if cons_file.exists():
+        res["secondary_consensus"] = consensus_analysis(
+            preds[preds["model"] == MODEL_NAME], legs, pd.read_csv(cons_file))
     OUT.write_text(json.dumps(res, indent=2, default=str))
     preds.to_csv(RESULTS / "final_test_predictions.csv", index=False)
     t.to_csv(RESULTS / "final_test_trades.csv", index=False)

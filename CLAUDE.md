@@ -107,6 +107,10 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
   Lasso fell to 2.84 / 62% on train (selection jumped in 2 folds); Ridge 2.68 / 66%. FROZEN MODEL
   SWITCHED TO RIDGE (README amendment; src/final_model.py MODEL_NAME = frozen_ridge). No test result
   seen. Dev backtest (Ridge, 2004–2011, Yahoo proxy): 16 trades, mean +$23, CI [-281, +318].
-- Next: Bloomberg (Dec prices + consensus) -> pre-register consensus analysis in README ->
-  `python -m src.final_test --run-once` ONCE. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
+- 6 Dec 2026: consensus analysis pre-registered (README; final_test.consensus_analysis S1–S4, runs in
+  the same one-shot test if data/interim/consensus_yield.csv exists). Template Consensus sheet has
+  survey_date (loader drops surveys dated on/after the report). requirements.txt pinned.
+  GitHub remote: github.com/AxelWalther/corn-wasde-edge (PUBLIC): never commit data/keys.
+- Next: Bloomberg (Dec prices + consensus) -> `python -m src.ingest_bloomberg` ->
+  `python -m src.final_test --run-once` ONCE -> commit results/ -> write-up. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.

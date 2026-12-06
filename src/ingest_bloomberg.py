@@ -123,11 +123,25 @@ def report_trades(daily: pd.DataFrame) -> pd.DataFrame:
 
 
 def load_consensus(path: Path = EXPORT) -> pd.DataFrame:
+    """Filled Consensus rows + the consensus-implied revision r_cons = survey avg - USDA's previous
+    number. Rows whose survey_date is not before the report date are dropped (point-in-time)."""
     sheets = pd.read_excel(path, sheet_name=None, engine="calamine")
-    if "Consensus" not in sheets:
+    c = sheets.get("Consensus")
+    if c is None or "survey_avg_bu" not in c:
         return pd.DataFrame()
-    c = sheets["Consensus"]
-    return c.dropna(subset=["survey_avg_bu"]) if "survey_avg_bu" in c else pd.DataFrame()
+    c = c.dropna(subset=["survey_avg_bu"]).copy()
+    if c.empty:
+        return c
+    c["survey_avg_bu"] = pd.to_numeric(c["survey_avg_bu"], errors="coerce")
+    tgt = pd.read_csv(INTERIM / "release_calendar.csv", parse_dates=["report_date"])
+    c = c.merge(tgt[["year", "month", "report_date"]], on=["year", "month"], how="left")
+    if "survey_date" in c:
+        c["survey_date"] = _to_date(c["survey_date"])
+        late = c["survey_date"].notna() & (c["survey_date"] >= c["report_date"])
+        if late.any():
+            print(f"dropping {int(late.sum())} consensus rows dated on/after the report")
+        c = c[~late]
+    return c
 
 
 def main(path: Path = EXPORT) -> None:

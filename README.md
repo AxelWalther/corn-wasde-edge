@@ -43,6 +43,23 @@ Chosen on 2000–2011 only. All candidates were statistically tied there (paired
   and labelled as such (Sep reports untradable).
 - **Secondary (not a pre-registered rule):** state-level condition baseline, reported for context.
 
+### Secondary analysis vs the analyst consensus (pre-registered 6 Dec 2026, before the test)
+Markets react to USDA's surprise against what analysts expect, not against USDA's previous number.
+If an analyst survey average yield C (Bloomberg, else Reuters; one source; published before the
+report) is available, the test run also reports, on the test reports that have C
+(`src/final_test.py: consensus_analysis`):
+- **S1 accuracy:** MAE of the frozen model vs MAE of C against USDA's number; paired difference with a
+  season-clustered t-statistic.
+- **S2 direction (Aug–Oct):** hit rate of the frozen model vs the consensus-implied direction,
+  sign(C − USDA's previous number).
+- **S3 price check:** correlation of the report-day December move with USDA's surprise (Y − C).
+  Expected negative; if not, the price or consensus data are suspect.
+- **S4 surprise trade (Aug–Oct):** long 1 contract if the model's yield is below C, short if above;
+  same costs and season bootstrap as the main trade. Fewer than 20 trades = descriptive only.
+
+These are reported whatever they show. They are not pass/fail rules, and the frozen model does not
+change.
+
 ## Status
 - [x] Step 1: target data found (NASS Crop Production Historical Track Records)
 - [x] Step 2: ingestion (NASS condition, weather, prices, COT) into DuckDB (Dec-contract prices pending)
