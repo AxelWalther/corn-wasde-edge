@@ -1,0 +1,250 @@
+# Can crop and weather data predict USDA's corn yield revisions, and can you trade them?
+
+*corn-wasde-edge: project report. Status: first study frozen, its one-time 2012–2025 test pending
+Bloomberg prices (sections marked **[TO FILL]**); second study (section 11) tested and logged live.*
+
+## Summary
+
+Every month from August to November, USDA's Crop Production report revises its estimate of the US
+corn yield, and December corn futures move on the news. This project asks whether a nowcast built
+only from public crop-condition and weather data, available *before* each report, can predict the
+**direction and size of USDA's revision**, and whether that prediction makes money trading
+December corn on report day.
+
+The design is built to avoid look-ahead bias: every data point carries the date it became public,
+models are developed on 2000–2011 only, and the evaluation rules and the final model were fixed in
+writing before the 2012–2025 test set was touched.
+
+**Development findings (2000–2011, 48 reports):**
+- USDA's previous number is a hard benchmark. A model that predicts the yield *level* from scratch
+  (trend, or trend + condition) is far worse than "USDA won't change" (MAE 4.2–6.1 vs 2.8 bu/ac).
+- What predicts a revision is what changed *since USDA's last number*. A one-variable model on the
+  change in the share of the crop rated good/excellent called the direction right 32 of 47 times
+  (68%) and is the only simple model to beat "no change" on error.
+- Ridge, Lasso and a 14-state panel model did not beat that one-variable baseline by a
+  statistically meaningful margin. With 12 seasons, simple wins.
+- A correct call on USDA's direction can still lose money: in 2005 the model called both the
+  August cut and the October raise right and lost on both, because the market expected larger moves.
+
+**Test results (2012–2025): [TO FILL]**
+
+**Second study: final state yields (section 11), tested.** Kalshi's liquid corn contracts settle on
+the NASS *final* state yield, not on the monthly revisions. A second model, pre-registered and frozen
+on 2000–2011, gives the probability distribution of each state's final yield after each USDA report.
+On the one-time 2012–2025 test it passed all three of its rules: after the November report it beat
+"USDA's number is final" by 3.8% on CRPS (season-clustered t = −2.58, better in 11 of 14 seasons),
+with 78% coverage of its 80% intervals. Its tails are too thin, and it was logged on paper against
+live Kalshi prices in December 2026.
+
+## 1. The question and why it matters
+
+USDA's monthly yield estimate is one of the main scheduled price events in grains. The revision
+r = Y(this report) − Y(USDA's previous number) is in bushels per acre; for August the previous
+number is the July WASDE projection, which is largely trend-based. Revisions are largest in August
+(mean absolute 4.7 bu/ac on 2000–2011), when the first survey-based estimate replaces the projection.
+
+The trade is deliberately simple: hold one December corn contract from the close before the report
+to the report-day close. Long if the model expects a cut (bullish), short if it expects a raise.
+
+## 2. Data
+
+| Source | What | Point-in-time rule |
+|---|---|---|
+| USDA NASS track record | US yield forecasts Aug–Nov, as first published (the target) | report date |
+| WASDE (ESMIS) | July US corn yield projection, 2000–2025 (prior for August) | release date |
+| NASS Crop Progress | Weekly condition (very poor…excellent) and crop stages, 46 states | Monday 4 pm ET; Tuesday after federal holidays |
+| Open-Meteo (ERA5) | Daily weather at 2 points in each of 14 states (~90% of US acres) | end of each day |
+| US Drought Monitor | Weekly % area in drought, by state | Thursday release |
+| NASS Acreage (June) | State harvested-acre weights, as first published | late June |
+| NASS release calendar | Report dates, from the date printed in each report | — |
+| Prices | December corn settles (Bloomberg); Yahoo front month as a labelled proxy | end of day |
+
+Some data problems the pipeline catches, each of which would otherwise leak or corrupt results:
+- The ESMIS listing dates the September 2005 report a day late; the date printed in the report
+  itself is used.
+- Shutdown and suspension notices (9/11, 2013, 2025) sit in the report listings next to real reports.
+- Crop Progress is released the day after Columbus Day or Veterans Day when Monday is a holiday;
+  on one 2004 report day that week's ratings were *not* yet public.
+- NASS leaves a condition category blank when it is 0% (Texas 2011), and grain and silage harvest
+  progress share a label.
+- The Yahoo front-month series is the expiring September contract around September reports, with
+  1–6 lot trades and a fake price jump when it rolls into December (+4.6% vs +0.5% in December itself).
+
+## 3. Design
+
+**Point-in-time by construction.** Every table in the DuckDB database has an `available_date`, and
+features for a report use only rows with `available_date < report_date`. A leak test recomputes
+features on tables truncated at each report date and checks they are identical (0 mismatches).
+Weather "normals" are averages of *earlier* seasons only (1991 onwards), like the trend.
+
+**Split.** Development on 2000–2011; test on 2012–2025, run once, each season refitted on all earlier
+seasons (expanding window). Cross-validation always holds out whole seasons, because the four
+reports of a season share one crop and one weather year.
+
+**Pre-registration.** Success rules (README), fixed before any model was run:
+1. Nowcast MAE at least 10% better than trend.
+2. Direction hit rate above 55% and above the condition baseline (Aug–Oct reports).
+3. Mean trade P&L above zero after costs (1 ¢/bu round trip = $50/contract), with a season-bootstrap
+   95% interval.
+
+## 4. Features
+
+Per report and state, and acre-weighted to the US:
+- **Condition:** % good+excellent, a 1–5 condition index, and their change since USDA's previous number.
+- **Crop stage:** % silking, dented and mature; the date the state reached 50% silked.
+- **Weather:** growing degree days, "killing" degree days above 30 °C, rainfall, vapour-pressure
+  deficit and soil moisture over the season, the last 30/14 days and since the previous report, each
+  also as an anomaly vs earlier seasons; heat in a ±14-day window around each state's silking date.
+- **Drought:** % of area in severe drought or worse, and the Drought Severity and Coverage Index.
+- **Context:** how far USDA's previous number sits above trend; month dummies.
+
+## 5. Development results (2000–2011, leave-one-season-out)
+
+| Model | MAE (bu/ac) | Direction hit rate |
+|---|---|---|
+| No change | 2.79 | — |
+| Trend | 6.12 | 49% |
+| Trend + % good/excellent (OLS) | 4.18 | 55% |
+| **Change in % good/excellent since USDA's last number (OLS)** | **2.66** | **68%** (32/47) |
+| Ridge, 25 features (nested CV) | 2.68 | 66% |
+| Lasso, 25 features (nested CV) | 2.84 | 62% |
+| Condition-change model, 14 states aggregated | 2.56 | 68% |
+
+What I learned:
+1. **Model the change, not the level.** Once USDA's previous number is known, the error on USDA's
+   level and on the revision are the same thing. Level models throw away the information already
+   in USDA's number. The condition-change slope is about 0.3 bu/ac per rating point (season-clustered
+   se 0.12).
+2. **Twelve seasons is the real sample size.** Paired tests of the loss differences between models
+   (season-clustered, in the spirit of Diebold–Mariano) put every candidate within noise of the
+   simple baseline (|t| < 1.2). Moving to 672 state-level rows did not help: the states of one season
+   share the same weather year.
+3. **Lasso's feature selection was fragile.** Filling in five states' weather normals, a planned data
+   fix, moved the Lasso from MAE 2.51 to 2.84, because its selected feature set changed in two folds.
+   Ridge moved from 2.62 to 2.68. The frozen model was switched to Ridge before any test result was
+   seen, with the reason recorded in the README.
+4. **One season can make a coefficient.** Rainfall got a negative coefficient (wetter → cuts), but only
+   given the condition rating, and almost entirely because of 2010 (−0.69 → −0.08 without it): a wet
+   year with good ratings, warm nights and disappointing yields. It was kept rather than removed by
+   hand.
+5. **November is unpredictable from this data.** Revisions are small and come from harvest results;
+   every model was worse than "no change", so the frozen model makes no November call.
+
+## 6. Frozen model
+
+National Ridge regression on 25 features, standardised inside a pipeline, with the penalty chosen
+by leave-one-season-out CV within each refit; November = no change. Code: `src/final_model.py`.
+The test runner (`src/final_test.py`) refuses to run twice and records the git commit it ran on.
+
+## 7. Test results (2012–2025) [TO FILL]
+
+| Rule | Result | Pass? |
+|---|---|---|
+| 1. MAE ≥10% better than trend | [TO FILL] | [TO FILL] |
+| 2. Hit rate >55% and above condition baseline (Aug–Oct) | [TO FILL] | [TO FILL] |
+| 3. Mean trade P&L > 0 after costs (95% CI) | [TO FILL] | [TO FILL] |
+
+[TO FILL: comparison with no change, trend and the condition baseline; by-month table; equity curve.]
+
+## 8. Trading: what a correct forecast is worth
+
+On 2004–2011 (development check, Yahoo proxy prices, 16 trades) the frozen model averaged +$23
+per trade, with a 95% interval of −$281 to +$318: no evidence either way, as expected from 16
+trades. The trade-by-trade detail is more instructive. In August 2005 the model correctly expected a
+cut (USDA cut 5.8 bu/ac), and December corn *fell* 7¢: the market had priced a bigger cut. Prices
+react to USDA's surprise against the analyst consensus, not against USDA's previous number.
+
+A secondary analysis against the analyst survey consensus was pre-registered before the test
+(README): accuracy and direction vs the consensus, a price check, and a trade on the model's
+disagreement with the consensus. **[TO FILL]**
+
+## 9. Limitations
+
+- **Small sample:** 12 development seasons and 14 test seasons; reports within a season are correlated.
+- **Final yields** used for the trend are Quick Stats' latest revisions, not first-published values
+  (revisions are typically under 1 bu/ac).
+- **Weather** is ERA5 reanalysis at two hand-picked points per state, standing in for the station data
+  a desk would see in real time.
+- **Acre weights** are June values; USDA updates harvested acres during the season, which also moves
+  the national yield (the state-to-national aggregation reproduces USDA's revision with correlation
+  0.95).
+- **Prices:** [TO FILL: Bloomberg settles or proxy]. Report-day slippage is assumed at 1 ¢/bu round
+  trip.
+
+## 10. What I would do next
+
+- Use the analyst consensus as the benchmark and as an input: predicting the *surprise* is what pays.
+- Night temperature during grain fill (the 2010 lesson), county-level production weights.
+- Run the frozen model live through the 2027 season.
+- State study: a fat-tailed (Student-t) spread to fix the thin tails, tested on live seasons only.
+
+## 11. Second study: probability of the final state yield
+
+**Why a second study.** The contracts that actually trade on corn yields are Kalshi's state ladders:
+"Will South Dakota's 2026 final corn yield be above 150 bu/ac?", settled on the first NASS Crop
+Production Annual Summary, with 15k–90k contracts per threshold and 1¢ spreads (December 2026). No
+exchange lists the August–November revisions the first study forecasts. A contract that pays on
+USDA's number itself also removes the problem of section 8: being right about USDA is what pays.
+
+**Design.** Same discipline as the first study, written down before any test (README, "Second study").
+- **Rows:** season × state × report month, 33 states, 1,572 development rows.
+- **Target:** the remaining revision, final − USDA's latest state forecast. USDA's number already
+  contains most of the information; the model only learns what is systematic in what is left.
+- **Information:** only numbers public at the report: the state forecast vs its trend, the state's last
+  revision and its revision since August, the national revision and the national gap to trend.
+- **Model:** Ridge on the pooled panel for the mean; for the spread, the model's *out-of-sample* errors
+  inside the training seasons, by state and month, shrunk toward the month average (South Dakota's
+  final moves far more than Iowa's). Benchmark: USDA's latest number with one average spread per month.
+- **Score:** CRPS, the probabilistic version of mean absolute error, plus interval coverage.
+
+**Development (2000–2011).** Six candidates (three means × two spreads); the frozen one won at the
+November horizon: CRPS 3.07 vs 3.22, season-clustered t = −3.4, better in 9 of 12 seasons. Ridge
+learned two effects, heavily shrunk: *mean reversion* (a state forecast far above trend tends to come
+down: −0.08 bu per bu) and *momentum* (USDA's last state revision, +0.12, and national revision, +0.16,
+tend to continue). Nothing beat the benchmark after the August or September reports: early-season
+uncertainty is the weather year, shared by all states.
+
+**One-time test (2012–2025, expanding window, run once on 6 Dec 2026).**
+
+| Rule (after the November report, all states) | Result | Pass? |
+|---|---|---|
+| R1. CRPS at least 3% below the benchmark | 3.861 vs 4.012 (−3.8%) | Yes |
+| R2. Season-clustered t below −2 | −2.58, better in 11 of 14 seasons | Yes |
+| R3. 80% interval covers 70–90% of finals | 77.8% | Yes |
+
+| Horizon | CRPS gain vs benchmark | t (season-clustered) |
+|---|---|---|
+| After August report | −0.6% (worse) | +0.35 |
+| After September report | +1.4% | −1.56 |
+| After October report | +3.2% | −2.34 |
+| After November report | +3.8% | −2.58 |
+
+Two weaknesses: the intervals are too narrow in the tails (the 50% interval covered 44% of finals, the
+90% interval 85%), and on the five states Kalshi lists, taken alone, the gain is not significant
+(−3.0%, t = −0.76, 70 observations).
+
+**Live paper comparison (6 Dec 2026, no orders).** Refitted on 2000–2025 and fed USDA's November 2026
+state forecasts, the model disagreed with the market by 10–14 points on a few thresholds: South Dakota
+above 150 bu (model 76%, market 62¢), Wisconsin above 184 (42% vs 53.5¢), Iowa production above
+2.772 bn bu (61% vs 71.5¢). These are not trade signals as they stand: the market has seen a month of
+harvest results the model has not, the model's thin tails inflate apparent edges far from USDA's
+number, and the evidence for these particular states is weak. The log is scored against the January
+2027 Annual Summary.
+
+**What it shows.** A pre-registered probabilistic model can beat USDA's own number on the quantity
+that a liquid market settles on, by a small but significant margin, late in the season. Whether that
+margin survives the market's extra information is the question the live log answers.
+
+## Reproduce
+
+```bash
+pip install -r requirements.txt          # pinned versions; NASS_API_KEY in .env
+python -m src.ingest_nass --download && python -m src.ingest_wasde && python -m src.release_calendar
+python -m src.ingest_acreage && python -m src.ingest_weather && python -m src.ingest_prices
+python -m src.db && python -m src.features
+python -m src.nowcast && python -m src.models && python -m src.state_model && python -m src.backtest
+python -m src.final_test --run-once      # one time only
+python -m src.state_final                # second study: development on 2000-2011
+python -m src.state_final_test --run-once   # second study: one-time test (already run)
+python -m src.live_state --season 2026   # paper comparison with live Kalshi quotes
+```

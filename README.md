@@ -10,6 +10,9 @@ its US corn yield estimate, and is that tradable in December corn futures?
 - **Pre-registered success rules:** nowcast beats trend MAE by ≥10%; revision direction hit rate
   > 55% and above the condition baseline; mean trade P&L > 0 after costs (with bootstrap interval).
 
+**Write-up:** [docs/report.md](docs/report.md) (design, development results, the second study's test
+and live comparison).
+
 ### Evaluation definitions (fixed 5 Dec 2026, before any model was run on 2012–2025)
 - **Condition baseline** = `B_delta`: OLS of the revision on the change in US % good+excellent since
   USDA's previous number (chosen because it was the *stronger* condition baseline on 2000–2011).
@@ -121,13 +124,25 @@ one-time runner: `src/state_final_test.py`.
 - **Limitation:** finals are Quick Stats' latest values; Kalshi settles on the first-published January
   figure (later revisions are rare and small).
 
+**Result of the one-time test (run 6 Dec 2026 on commit 232b661; `results/state_final_results.json`):
+all three rules pass.** November horizon: CRPS 3.861 vs 4.012 (−3.8%, R1), season-clustered t = −2.58
+(R2), better in 11/14 seasons; 80% interval coverage 0.778 (R3). October: −3.2%, t = −2.34; August and
+September: no gain. Weaknesses: tails too thin (50% interval covers 0.44, 90% covers 0.85); on the five
+Kalshi states alone −3.0%, t = −0.76 (n = 70, not significant). Live paper comparison with Kalshi quotes:
+`src/live_state.py` (no orders), to be scored against the January 2027 Annual Summary.
+
 ## Status
-- [x] Step 1: target data found (NASS Crop Production Historical Track Records)
-- [x] Step 2: ingestion (NASS condition, weather, prices, COT) into DuckDB (Dec-contract prices pending)
-- [ ] Step 3: features + nowcast (features and baselines done; Ridge/Lasso next)
-- [ ] Step 4: signal + backtest
-- [ ] Step 5–6: MCP server + agent pre-report note
-- [ ] Step 7: results write-up
+- [x] Step 1: target data (NASS Crop Production Historical Track Records)
+- [x] Step 2: ingestion into DuckDB (NASS condition/progress/yields, July WASDE, weather, Drought Monitor,
+  June Acreage, futures, COT); point-in-time `available_date` on every table, truncation leak test
+- [x] Step 3: features, baselines, Ridge/Lasso, state-level model (development on 2000–2011)
+- [x] Step 4: frozen spec, backtest, one-time test runner; pre-registered secondary analyses S1–S6
+- [ ] Step 4b: first study's one-time 2012–2025 test (waiting for Bloomberg Dec-contract prices,
+  consensus and implied vols)
+- [x] Second study: NASS final state yield distribution: frozen, one-time test run (all rules pass),
+  live paper comparison with Kalshi
+- [ ] Step 5–6: MCP server + agent pre-report note (optional)
+- [ ] Step 7: write-up ([docs/report.md](docs/report.md): drafted; first-study test results to fill)
 
 ## Setup
 ```bash
