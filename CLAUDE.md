@@ -131,7 +131,13 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
   report m (src/state_final.py; runner src/state_final_test.py, ~30-60 min, needs --run-once, writes
   results/state_final_results.json). Frozen ridge+state spread vs no_change+pooled. Train Nov: CRPS
   3.069 vs 3.220, t -3.42, 9/12 seasons. Rules R1 >=3% CRPS gain, R2 t<-2, R3 cov80 in [0.70,0.90].
-  Test NOT run yet. Live use (2026 Kalshi ladders) needs 2026 Nov state forecasts from Quick Stats.
+  ONE-TIME TEST RUN 6 Dec 2026 (commit 232b661, results/state_final_results.json): ALL 3 RULES PASS.
+  Nov: CRPS 3.861 vs 4.012 (-3.8%), t -2.58, 11/14 seasons; cov80 0.778 (but cov50 0.44, cov90 0.85:
+  intervals somewhat too narrow, tails thin). Oct t -2.34; Aug/Sep no gain. Kalshi 5 states alone: -3.0%,
+  t -0.76 (n=70, not significant).
+- Live paper comparison (src/live_state.py; data/interim/live_kalshi_2026_<date>.csv): model fitted
+  on 2000-2025 vs Kalshi quotes 6 Dec 2026. Biggest gaps: SD >150 model 0.76 vs 0.62; WI >184 0.42 vs
+  0.535; Iowa production >2.772 0.61 vs 0.715. PAPER ONLY; score after the Jan 2027 Annual Summary.
 - Next: Bloomberg (Dec prices + consensus + implied vols) -> `python -m src.ingest_bloomberg` ->
   `python -m src.final_test --run-once` ONCE -> commit results/ -> write-up. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.
