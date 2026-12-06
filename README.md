@@ -81,6 +81,15 @@ on test reports with data (`src/final_test.py: options_analysis`):
 Same status as S1–S4: reported whatever they show, not pass/fail, fewer than 20 observations =
 descriptive only, and nothing here changes the frozen model or its trade rule.
 
+### Secondary analysis S6: probability forecast (pre-registered 6 Dec 2026, before the test)
+`src/prob_forecast.py` puts a normal distribution around the frozen model's forecast of USDA's number:
+spread = the model's leave-one-season-out errors on earlier seasons only, by month, shrunk toward the
+pooled error (K = 4). Needed for threshold markets ("will USDA print below k?") and sizing. The test run
+reports, on all test reports: coverage of the 50/80/90% intervals, PIT mean and sd, CRPS of the model
+distribution vs a "no change" distribution (previous number, spread of past revisions), and the Brier
+score for "USDA cuts" vs the same benchmark. Development check (2005–2011, 28 reports): coverage
+50/82/96%, CRPS 1.66 vs 1.91, Brier 0.212 vs 0.251. Not pass/fail; the frozen model does not change.
+
 ## Status
 - [x] Step 1: target data found (NASS Crop Production Historical Track Records)
 - [x] Step 2: ingestion (NASS condition, weather, prices, COT) into DuckDB (Dec-contract prices pending)

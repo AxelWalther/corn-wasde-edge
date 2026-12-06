@@ -215,6 +215,8 @@ def main(allow_proxy: bool) -> None:
     if cons_file.exists():
         res["secondary_consensus"] = consensus_analysis(
             preds[preds["model"] == MODEL_NAME], legs, pd.read_csv(cons_file))
+    from src.prob_forecast import evaluate, predictive          # S6 (README): secondary, not pass/fail
+    res["secondary_probability"] = evaluate(predictive(d, TEST))
     legs_file = INTERIM / "dec_corn_report_trades.csv"
     if legs_file.exists():
         res["secondary_options"] = options_analysis(

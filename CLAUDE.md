@@ -115,6 +115,14 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
   dec_corn_report_trades.csv has implied vols). Template has IVyy sheets (ATM call/put IV, 25-delta
   call/put IV; read BY POSITION; verify field names with FLDS on the terminal). Options inform the
   trade only, never the frozen model. Dry-run on fake train-year data OK.
+- 6 Dec 2026: probability forecast (src/prob_forecast.py): normal around frozen y_hat, sigma = LOSO
+  errors on seasons < y by month, shrunk to pooled (K=4); P(print < k) with 0.05 rounding. Train
+  (2005-2011, 28 reports): coverage 50/82/96%, CRPS 1.66 vs no-change 1.91, Brier(cut) 0.212 vs 0.251.
+  Pre-registered as S6 in the one-time test (adds ~10 min to the run).
+- Kalshi: KXUSCORNYIELD seen (via Public) resolves on the JANUARY final vs the October number, so it is
+  outside the model's scope (no call after Oct). Aug-Oct markets not confirmed. kalshi.com unreachable
+  from the laptop (refused at a Swisscom address: likely the Swiss block list for unlicensed gaming):
+  logger NOT built; do not route around the block.
 - Next: Bloomberg (Dec prices + consensus + implied vols) -> `python -m src.ingest_bloomberg` ->
   `python -m src.final_test --run-once` ONCE -> commit results/ -> write-up. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.
