@@ -127,6 +127,11 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
   KXINCORNYIELD (2027). Daily/weekly corn PRICE contracts ended May 2026. No Aug-Oct WASDE markets.
   Polymarket: weekly Drought Monitor markets ("Percent of Corn in drought", "D4 by state"), small.
   Eligibility from Switzerland not checked: read each platform's terms before trading.
+- 6 Dec 2026: SECOND STUDY frozen (README "Second study"): NASS final state yield distribution after
+  report m (src/state_final.py; runner src/state_final_test.py, ~30-60 min, needs --run-once, writes
+  results/state_final_results.json). Frozen ridge+state spread vs no_change+pooled. Train Nov: CRPS
+  3.069 vs 3.220, t -3.42, 9/12 seasons. Rules R1 >=3% CRPS gain, R2 t<-2, R3 cov80 in [0.70,0.90].
+  Test NOT run yet. Live use (2026 Kalshi ladders) needs 2026 Nov state forecasts from Quick Stats.
 - Next: Bloomberg (Dec prices + consensus + implied vols) -> `python -m src.ingest_bloomberg` ->
   `python -m src.final_test --run-once` ONCE -> commit results/ -> write-up. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.

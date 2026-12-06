@@ -90,6 +90,37 @@ distribution vs a "no change" distribution (previous number, spread of past revi
 score for "USDA cuts" vs the same benchmark. Development check (2005–2011, 28 reports): coverage
 50/82/96%, CRPS 1.66 vs 1.91, Brier 0.212 vs 0.251. Not pass/fail; the frozen model does not change.
 
+## Second study: probability of the NASS final state yield (pre-registered 6 Dec 2026)
+**Why:** Kalshi's liquid corn contracts settle on NASS *final* state yields (South Dakota, Wisconsin,
+Nebraska ladders; Iowa production), not on the monthly revisions of the first study. Question: after
+USDA's report m (Aug–Nov), what is the distribution of a state's final yield? Code: `src/state_final.py`;
+one-time runner: `src/state_final_test.py`.
+
+- **Rows:** season × state × horizon, 33 states with Aug–Nov forecasts. Target e = final − USDA's latest
+  state forecast. CV always holds out whole seasons.
+- **Information at horizon m (public at report m):** state forecast vs state trend (finals 1980..y−1),
+  last state revision, revision since August, USDA's national revision and national gap to trend, horizon
+  dummies.
+- **Frozen model:** `ridge + state spread`: pooled Ridge on those features (standardised, λ by inner
+  leave-one-season-out) for the mean; normal spread = RMS of out-of-sample errors (leave-one-season-out
+  inside the training seasons) by state × horizon, shrunk toward the horizon RMS (K = 4).
+- **Benchmark:** `no change + pooled spread`: mean = USDA's latest state forecast, spread = RMS of past
+  remaining revisions by horizon (what anyone gets from USDA's number for free).
+- **Chosen on 2000–2011 among 6 candidates** (means: no change, bias, ridge; spreads: pooled, state).
+  November horizon: CRPS 3.069 vs 3.220 (−4.7%), season-clustered t = −3.42, better in 9/12 seasons;
+  80% interval coverage 0.80. Gains are at the Oct/Nov horizons only; Aug/Sep: no candidate beats the
+  benchmark. Ridge learned mean reversion (forecast above trend → final lower, −0.08 bu per bu) and
+  momentum (last state revision +0.12, national revision +0.16), heavily shrunk (λ ≈ 400).
+- **Test protocol:** 2012–2025 once, each season forecast from seasons < y only (expanding window).
+- **Pre-registered rules (November horizon, all states):**
+  - **R1:** mean CRPS of the frozen model at least 3% below the benchmark.
+  - **R2:** paired CRPS difference significant: season-clustered t < −2.
+  - **R3:** calibration: 80% interval covers between 70% and 90% of finals.
+- **Secondary (reported, not pass/fail):** every horizon; the five Kalshi states; coverage and Brier for
+  "final above USDA's latest number".
+- **Limitation:** finals are Quick Stats' latest values; Kalshi settles on the first-published January
+  figure (later revisions are rare and small).
+
 ## Status
 - [x] Step 1: target data found (NASS Crop Production Historical Track Records)
 - [x] Step 2: ingestion (NASS condition, weather, prices, COT) into DuckDB (Dec-contract prices pending)
