@@ -119,10 +119,14 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
   errors on seasons < y by month, shrunk to pooled (K=4); P(print < k) with 0.05 rounding. Train
   (2005-2011, 28 reports): coverage 50/82/96%, CRPS 1.66 vs no-change 1.91, Brier(cut) 0.212 vs 0.251.
   Pre-registered as S6 in the one-time test (adds ~10 min to the run).
-- Kalshi: KXUSCORNYIELD seen (via Public) resolves on the JANUARY final vs the October number, so it is
-  outside the model's scope (no call after Oct). Aug-Oct markets not confirmed. kalshi.com unreachable
-  from the laptop (refused at a Swisscom address: likely the Swiss block list for unlicensed gaming):
-  logger NOT built; do not route around the block.
+- Kalshi/Polymarket (checked 6 Dec 2026; the first attempt timed out, later both reachable, so it was
+  NOT a block). Kalshi public API: https://api.elections.kalshi.com/trade-api/v2 (/series, /events,
+  /markets; prices are *_dollars strings, volume_fp/open_interest_fp; strike_type/floor_strike/cap_strike).
+  Corn: KXUSCORNYIELD (January WASDE vs October number 181.2, thin), state final yields KXNECORNYIELD,
+  KXSDCORNYIELD, KXWICORNYIELD (ladders, 15-90k contracts each, 1c spreads), KXIACORN (production YoY),
+  KXINCORNYIELD (2027). Daily/weekly corn PRICE contracts ended May 2026. No Aug-Oct WASDE markets.
+  Polymarket: weekly Drought Monitor markets ("Percent of Corn in drought", "D4 by state"), small.
+  Eligibility from Switzerland not checked: read each platform's terms before trading.
 - Next: Bloomberg (Dec prices + consensus + implied vols) -> `python -m src.ingest_bloomberg` ->
   `python -m src.final_test --run-once` ONCE -> commit results/ -> write-up. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.
