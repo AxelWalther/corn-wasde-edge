@@ -131,6 +131,29 @@ September: no gain. Weaknesses: tails too thin (50% interval covers 0.44, 90% co
 Kalshi states alone −3.0%, t = −0.76 (n = 70, not significant). Live paper comparison with Kalshi quotes:
 `src/live_state.py` (no orders), to be scored against the January 2027 Annual Summary.
 
+### January 2027 scoring rule for the live paper comparison (pre-registered 7 Dec 2026, before settlement)
+**What is scored:** the 27 Kalshi contracts in the 6 Dec 2026 snapshot
+(`data/interim/live_kalshi_2026_2026-12-06.csv`, frozen by SHA-256 `fad8e225…f7fb7f1f`; not re-run, not
+edited): South Dakota 12 strikes, Wisconsin 9, Nebraska 5, Iowa production 1. Model = frozen
+`ridge + state spread` fitted on 2000–2025; market = the mid quote (bid + ask)/2 at the snapshot.
+Outcome = Kalshi's own settlement (yes/no), which follows NASS's first-published Annual Summary figure.
+Runner: `python -m src.score_live_jan2027 --run-once` (once, after all contracts settle; writes
+`results/live_jan2027_score.json`; refuses if the snapshot hash changed).
+
+- **J1 (accuracy):** Brier score of the model below the market's, on the 15 *informative* contracts
+  (market mid between 0.05 and 0.95 at the snapshot; deep in/out-of-the-money strikes say nothing).
+- **J2 (breadth):** model's Brier lower in at least 3 of the 4 groups (SD, WI, NE, IA), same 15 contracts.
+- **J3 (money):** paper P&L of the 14 signals in the snapshot (edge > 2¢ after fee; 1 contract each,
+  bought at the 6 Dec ask or sold at the bid, taker fee, held to settlement) above zero.
+- **Secondary (reported, not pass/fail):** Brier and log loss on all 27 contracts; P&L by group.
+- **Decision:** all three pass → build the confirm-each-order tool, **in paper mode only**, for the 2027
+  season. Real money requires, in addition, a pass of the 2027 replay (rules to be pre-registered before
+  the 2027 August report) and the platform terms/Swiss rules checked by the owner. Any rule fails → no
+  trading tool; keep archiving prices and revisit after the 2027 season.
+- **Honest limit:** the 27 contracts depend on only 4 outcomes (one final yield per state, Iowa production),
+  and strikes of one state move together. This is a go/no-go gate against an obvious failure, not
+  evidence of an edge; no significance test is possible with n = 4.
+
 ## Status
 - [x] Step 1: target data (NASS Crop Production Historical Track Records)
 - [x] Step 2: ingestion into DuckDB (NASS condition/progress/yields, July WASDE, weather, Drought Monitor,

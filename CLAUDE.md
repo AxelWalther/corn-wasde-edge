@@ -141,6 +141,9 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
 - 7 Dec 2026: market archiver (src/archive_markets.py, commit 2d5a559) -> data/raw/markets/ (gitignored).
   Runs weekly via Windows Task Scheduler task "corn-wasde-edge market archiver" (Mon 19:00, catches up
   if the laptop was off; wrapper scripts/run_archiver.ps1; logs in data/raw/markets/_logs/).
+- 7 Dec 2026: January 2027 scoring rule pre-registered (README; J1 Brier vs market mid on 15 informative
+  contracts, J2 >=3/4 groups, J3 paper P&L of 14 signals >0; all pass -> paper-mode order tool only).
+  Runner src/score_live_jan2027.py --run-once after settlement; snapshot frozen by SHA-256. Dry-run OK.
 - Next: Bloomberg (Dec prices + consensus + implied vols) -> `python -m src.ingest_bloomberg` ->
   `python -m src.final_test --run-once` ONCE -> commit results/ -> write-up. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.
