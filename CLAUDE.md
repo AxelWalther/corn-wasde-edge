@@ -138,6 +138,9 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
 - Live paper comparison (src/live_state.py; data/interim/live_kalshi_2026_<date>.csv): model fitted
   on 2000-2025 vs Kalshi quotes 6 Dec 2026. Biggest gaps: SD >150 model 0.76 vs 0.62; WI >184 0.42 vs
   0.535; Iowa production >2.772 0.61 vs 0.715. PAPER ONLY; score after the Jan 2027 Annual Summary.
+- 7 Dec 2026: market archiver (src/archive_markets.py, commit 2d5a559) -> data/raw/markets/ (gitignored).
+  Runs weekly via Windows Task Scheduler task "corn-wasde-edge market archiver" (Mon 19:00, catches up
+  if the laptop was off; wrapper scripts/run_archiver.ps1; logs in data/raw/markets/_logs/).
 - Next: Bloomberg (Dec prices + consensus + implied vols) -> `python -m src.ingest_bloomberg` ->
   `python -m src.final_test --run-once` ONCE -> commit results/ -> write-up. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.
