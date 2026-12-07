@@ -144,6 +144,11 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
 - 7 Dec 2026: January 2027 scoring rule pre-registered (README; J1 Brier vs market mid on 15 informative
   contracts, J2 >=3/4 groups, J3 paper P&L of 14 signals >0; all pass -> paper-mode order tool only).
   Runner src/score_live_jan2027.py --run-once after settlement; snapshot frozen by SHA-256. Dry-run OK.
+- 7 Dec 2026: 2027 replay rule pre-registered (README; P1 Brier vs next-day close mid, P2 P&L>0, P3 Nov
+  alone). src/replay_2027.py (--dry-run any season; --run-once 2027 after Jan 2028 settlement). 2026
+  dry-run: Nov p_model == live snapshot (0.0 diff). Needs July 2027 WASDE ingested for the Aug horizon.
+  2026 replay also pre-registered: inputs frozen (data/interim/replay_2026_inputs.csv, SHA-256 in
+  FROZEN_INPUTS); score ~12 Jan 2027 with `--season 2026 --run-once` (same day as score_live_jan2027).
 - Next: Bloomberg (Dec prices + consensus + implied vols) -> `python -m src.ingest_bloomberg` ->
   `python -m src.final_test --run-once` ONCE -> commit results/ -> write-up. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.

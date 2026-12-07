@@ -154,6 +154,42 @@ Runner: `python -m src.score_live_jan2027 --run-once` (once, after all contracts
   and strikes of one state move together. This is a go/no-go gate against an obvious failure, not
   evidence of an edge; no significance test is possible with n = 4.
 
+### Replay rule for 2026 and 2027 (pre-registered 7 Dec 2026, before either season's contracts settle)
+**Question:** at each USDA report, would the frozen state model have beaten Kalshi's prices?
+Runner: `src/replay_2027.py` (`--dry-run` for code tests; `--run-once --season 2026|2027` once per season,
+after its contracts settle; writes `results/replay_<season>.json`). PAPER ONLY. The rules below apply to
+each season separately and are identical for both.
+
+- **2026 (scored ~12 Jan 2027):** Sep, Oct, Nov 2026 reports (Aug had no Kalshi prices). Inputs frozen on
+  7 Dec 2026 in `data/interim/replay_2026_inputs.csv` (77 contract-dates; SHA-256 `99ec9ef2…ea61ec2c`),
+  scored from that file only. Seen before freezing: the 6–7 Dec quotes and the dry-run summary (counts,
+  mean |model − market|); **no outcome is known** (NASS finals come out ~12 Jan 2027). The 2026 result
+  counts toward the January decision together with J1–J3; it is not a substitute for the 2027 replay.
+- **2027 (scored Jan 2028):** as below.
+
+- **Reports (2027):** the Aug, Sep, Oct and Nov 2027 Crop Production reports (dates from
+  `data/interim/wasde_release_dates.csv`; refresh `src.ingest_wasde` after each report; July 2027 WASDE must
+  be ingested for the Aug horizon).
+- **Model:** frozen `ridge + state spread`, fitted once on finals 2000..season−1; USDA's state forecasts up to
+  each report (same features as training, `live_state.build_rows`). No changes to the model.
+- **Contracts:** every archived Kalshi contract of KXSDCORNYIELD, KXWICORNYIELD, KXNECORNYIELD, KXIACORN
+  settling in January of season+1 that has a daily candle on the price day.
+- **Market price:** closing yes bid/ask of the daily candle of the **calendar day after** each report (the
+  first full day that reflects it), from the weekly archive. A contract is *valid* if ask − bid ≤ 10¢ and
+  *informative* if also mid between 0.05 and 0.95.
+- **Paper trades:** valid contracts with edge > 2¢ after the taker fee: 1 contract at the closing ask (buy
+  YES) or bid (sell YES), held to settlement; outcome = Kalshi's settlement.
+- **P1:** Brier score of the model below the market mid, informative contracts, all horizons pooled.
+- **P2:** total paper P&L > 0 (95% bootstrap interval by series reported, not part of the rule).
+- **P3:** P1 also holds at the November horizon alone (the horizon where the model was shown to work).
+- **Decision:** real money is considered only if P1–P3 pass in 2027 **and** the January 2027 rules J1–J3 passed
+  **and** the owner has checked the platform terms and Swiss rules. Otherwise paper only.
+- **Honest limit:** one season, 4 outcomes; positions on the same state share one outcome. Two seasons
+  (2026 snapshot + 2027 replay) are still a small sample.
+- **Code test (7 Dec 2026, no real outcomes used):** 2026 dry run: Sep/Oct/Nov 23/27/27 contracts, 16/20/18
+  informative; Nov probabilities equal the live snapshot's exactly (max difference 0.0). Aug 2026 had no
+  Kalshi prices (markets listed 18–19 Aug).
+
 ## Status
 - [x] Step 1: target data (NASS Crop Production Historical Track Records)
 - [x] Step 2: ingestion into DuckDB (NASS condition/progress/yields, July WASDE, weather, Drought Monitor,
