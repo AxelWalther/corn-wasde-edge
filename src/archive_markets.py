@@ -14,7 +14,8 @@ Kalshi (public market-data API, no account needed):
   endpoints: those are archived from there (metadata, candles; hourly for the short-lived price
   contracts; trades for the full tier).
 Polymarket: drought / crop events (e.g. weekly "Percent of Corn in drought"): metadata and the
-  full price history of each outcome token from the CLOB prices-history endpoint.
+  full price history of each outcome token from the CLOB prices-history endpoint, and every public
+  fill (Data API v2 /trades, taker side; trader profile fields dropped) in <event>/trades.csv.
 
 Run:  python -m src.archive_markets          (rerun weekly; daily in report weeks)
 Stores data/raw/markets/{kalshi,polymarket}/... (gitignored) and data/interim/market_archive_index.csv
@@ -34,6 +35,7 @@ OUT = ROOT / "data" / "raw" / "markets"
 KALSHI = "https://api.elections.kalshi.com/trade-api/v2"
 GAMMA = "https://gamma-api.polymarket.com"
 CLOB = "https://clob.polymarket.com"
+DATA = "https://data-api.polymarket.com"
 
 FULL = ["KXSDCORNYIELD", "KXWICORNYIELD", "KXNECORNYIELD", "KXIACORN", "KXUSCORNYIELD", "KXINCORNYIELD",
         "KXKSWHEAT", "KXMSCOTTON", "KXWASDESTATCORN", "KXDROUGHTLEVEL", "KXBRAZILGRAIN", "KXFLGRAPEFRUIT"]
@@ -198,6 +200,25 @@ def poly_history(token: str, start: str | None, end: str | None) -> pd.DataFrame
     return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
 
 
+TRADE_COLS = ["timestamp", "condition_id", "token_id", "outcome", "outcome_index", "side", "price", "size",
+              "proxy_wallet", "transaction_hash", "slug"]   # profile fields (name, bio, avatar) dropped
+
+
+def poly_trades(event_id) -> pd.DataFrame:
+    """Every public fill of an event's markets (Data API v2, no login). taker_only=true counts each
+    fill once (from the taker's side), so volumes are not doubled."""
+    out, cursor = [], None
+    while True:
+        p = {"event_id": event_id, "limit": 1000, "taker_only": "true", **({"cursor": cursor} if cursor else {})}
+        j = _get(f"{DATA}/v2/trades", p) or {}
+        out += j.get("data") or []
+        cursor = (j.get("pagination") or {}).get("next_cursor")
+        if not cursor:
+            break
+    df = pd.DataFrame(out)
+    return df[[c for c in TRADE_COLS if c in df]] if len(df) else df
+
+
 def archive_polymarket() -> list[dict]:
     rows = []
     evs = poly_events()
@@ -224,6 +245,12 @@ def archive_polymarket() -> list[dict]:
                              "status": "closed" if m.get("closed") else "open", "result": m.get("outcomePrices"),
                              "open": (m.get("startDate") or "")[:10], "close": (m.get("endDate") or "")[:10],
                              "new_candles": n, "new_trades": 0, "volume": m.get("volume")})
+        try:                                             # fills of the whole event, one file
+            n_t = merge_csv(d / "trades.csv", poly_trades(full.get("id") or e["id"]), TRADE_COLS)
+            if rows and rows[-1].get("series") == slug:
+                rows[-1]["new_trades"] = n_t             # counted once per event in the summary
+        except Exception as ex:
+            rows.append({"venue": "polymarket", "series": slug, "ticker": "trades", "error": str(ex)[:200]})
     return rows
 
 
