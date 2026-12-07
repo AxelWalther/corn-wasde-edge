@@ -14,3 +14,4 @@ data/raw/crop_production/
 data/bloomberg/*
 !data/bloomberg/bbg_dec_corn_template.xlsx
 data/raw/acreage/
+data/raw/markets/
