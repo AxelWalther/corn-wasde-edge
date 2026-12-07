@@ -18,6 +18,7 @@ Polymarket: drought / crop events (e.g. weekly "Percent of Corn in drought"): me
   fill (Data API v2 /trades, taker side; trader profile fields dropped) in <event>/trades.csv.
 
 Run:  python -m src.archive_markets          (rerun weekly; daily in report weeks)
+      python -m src.archive_markets --log    (unattended: output + traceback to data/raw/markets/_logs/)
 Stores data/raw/markets/{kalshi,polymarket}/... (gitignored) and data/interim/market_archive_index.csv
 """
 import json
@@ -150,8 +151,12 @@ def archive_kalshi() -> list[dict]:
     print(f"Kalshi: {len(tiers)} series ({sum(v == 'full' for v in tiers.values())} full, "
           f"{sum(v == 'price' for v in tiers.values())} price)")
     for s, tier in tiers.items():
-        live = _paged(f"{KALSHI}/markets", "markets", {"series_ticker": s, "limit": 1000})
-        hist = _paged(f"{KALSHI}/historical/markets", "markets", {"series_ticker": s, "limit": 1000})
+        try:
+            live = _paged(f"{KALSHI}/markets", "markets", {"series_ticker": s, "limit": 1000})
+            hist = _paged(f"{KALSHI}/historical/markets", "markets", {"series_ticker": s, "limit": 1000})
+        except Exception as e:                           # network drop: log it, go on with the next series
+            rows.append({"venue": "kalshi", "series": s, "ticker": "listing", "error": str(e)[:200]})
+            continue
         if not live and not hist:
             continue
         for m, h in [(m, False) for m in live] + [(m, True) for m in hist]:
@@ -224,7 +229,12 @@ def archive_polymarket() -> list[dict]:
     evs = poly_events()
     print(f"Polymarket: {len(evs)} matching events")
     for e in evs:
-        full = _get(f"{GAMMA}/events/{e['id']}") or e
+        try:
+            full = _get(f"{GAMMA}/events/{e['id']}") or e
+        except Exception as ex:                          # network drop: log it, go on with the next event
+            rows.append({"venue": "polymarket", "series": str(e.get("slug") or e["id"]), "ticker": "event",
+                         "error": str(ex)[:200]})
+            continue
         slug = full.get("slug") or str(e["id"])
         d = OUT / "polymarket" / slug
         d.mkdir(parents=True, exist_ok=True)
@@ -255,18 +265,50 @@ def archive_polymarket() -> list[dict]:
 
 
 def main(kalshi: bool = True, poly: bool = True) -> None:
-    rows = (archive_kalshi() if kalshi else []) + (archive_polymarket() if poly else [])
+    rows = []
+    for venue, run, wanted in (("kalshi", archive_kalshi, kalshi), ("polymarket", archive_polymarket, poly)):
+        if not wanted:
+            continue
+        try:                                             # one venue down must not cost the other one
+            rows += run()
+        except Exception as e:
+            print(f"{venue}: FAILED ({str(e)[:200]})")
+            rows.append({"venue": venue, "series": "-", "ticker": "-", "error": str(e)[:200]})
+    if not rows:
+        return
     idx = pd.DataFrame(rows)
     idx["archived_at"] = STAMP
     path = INTERIM / "market_archive_index.csv"
     merge_csv(path, idx, ["venue", "ticker", "archived_at"])
     ok = idx[idx.get("error", pd.Series(dtype=str)).isna()] if "error" in idx else idx
     print(f"\n{len(idx)} contracts this run; errors: {int(idx['error'].notna().sum()) if 'error' in idx else 0}")
-    print(ok.groupby(["venue", "series"]).agg(contracts=("ticker", "count"), new_candles=("new_candles", "sum"),
-                                              new_trades=("new_trades", "sum")).to_string())
+    if len(ok) and "new_candles" in ok:
+        print(ok.groupby(["venue", "series"]).agg(contracts=("ticker", "count"), new_candles=("new_candles", "sum"),
+                                                  new_trades=("new_trades", "sum")).to_string())
     print(f"stored under {OUT}; index {path}")
+
+
+def run_logged(**kw) -> None:
+    """--log: write all output (and any traceback) to data/raw/markets/_logs/, for unattended runs
+    (the scheduled task starts pythonw.exe directly: no console, no shell in between)."""
+    import sys
+    import traceback
+    logs = OUT / "_logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    f = open(logs / f"archive_{datetime.now():%Y-%m-%d_%H%M}.log", "w", encoding="utf-8", buffering=1)
+    sys.stdout = sys.stderr = f
+    try:
+        main(**kw)
+        print("exit: ok")
+    except BaseException:
+        traceback.print_exc()
+        print("exit: FAILED")
+        raise
+    finally:
+        f.close()
 
 
 if __name__ == "__main__":
     import sys
-    main(kalshi="--polymarket-only" not in sys.argv, poly="--kalshi-only" not in sys.argv)
+    kw = dict(kalshi="--polymarket-only" not in sys.argv, poly="--kalshi-only" not in sys.argv)
+    run_logged(**kw) if "--log" in sys.argv else main(**kw)

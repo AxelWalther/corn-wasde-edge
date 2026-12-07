@@ -140,7 +140,10 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
   0.535; Iowa production >2.772 0.61 vs 0.715. PAPER ONLY; score after the Jan 2027 Annual Summary.
 - 7 Dec 2026: market archiver (src/archive_markets.py, commit 2d5a559) -> data/raw/markets/ (gitignored).
   Runs weekly via Windows Task Scheduler task "corn-wasde-edge market archiver" (Mon 19:00, catches up
-  if the laptop was off; wrapper scripts/run_archiver.ps1; logs in data/raw/markets/_logs/).
+  if the laptop was off): pythonw.exe -m src.archive_markets --log (logs incl. traceback in
+  data/raw/markets/_logs/, last line "exit: ok"/"exit: FAILED"; the earlier PowerShell wrapper died silently).
+- 7 Dec 2026: project moved into the owner's OneDrive project folder (OneDrive backs up data/). The Python
+  env lives OUTSIDE OneDrive (no .venv in the repo; exact path in local memory, not here).
 - 7 Dec 2026: January 2027 scoring rule pre-registered (README; J1 Brier vs market mid on 15 informative
   contracts, J2 >=3/4 groups, J3 paper P&L of 14 signals >0; all pass -> paper-mode order tool only).
   Runner src/score_live_jan2027.py --run-once after settlement; snapshot frozen by SHA-256. Dry-run OK.
