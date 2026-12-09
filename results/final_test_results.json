@@ -1,0 +1,254 @@
+{
+  "run_at": "2026-12-09T16:10:42",
+  "git_commit": "e57da8b5bbaa3ce5d74b70dc817eb02f27a450ff",
+  "price_source": "bloomberg settle",
+  "no_change_months": [
+    "Nov"
+  ],
+  "rules": {
+    "1_mae_vs_trend": {
+      "improvement": 0.729,
+      "pass": true
+    },
+    "2_hit_rate": {
+      "frozen": 0.625,
+      "B_delta": 0.55,
+      "pass": true
+    },
+    "3_trade_pnl": {
+      "trades": 40,
+      "flat": 14,
+      "win_rate": 0.45,
+      "mean_usd": -65.3,
+      "ci95_low": -283.1,
+      "ci95_high": 121.1,
+      "total_usd": -2612.0,
+      "max_drawdown_usd": -3375.0,
+      "price_source": "bloomberg settle",
+      "pass": false
+    }
+  },
+  "hit_rate_aug_oct": {
+    "A_trend": 0.375,
+    "B_delta": 0.55,
+    "frozen_ridge": 0.625,
+    "no_change": 0.0
+  },
+  "scores": [
+    {
+      "model": "A_trend",
+      "n": 54,
+      "mae": 7.887,
+      "n_dir": 54,
+      "hit_rate": 0.444,
+      "month": "All"
+    },
+    {
+      "model": "B_delta",
+      "n": 54,
+      "mae": 2.171,
+      "n_dir": 54,
+      "hit_rate": 0.574,
+      "month": "All"
+    },
+    {
+      "model": "frozen_ridge",
+      "n": 54,
+      "mae": 2.141,
+      "n_dir": 54,
+      "hit_rate": 0.463,
+      "month": "All"
+    },
+    {
+      "model": "no_change",
+      "n": 54,
+      "mae": 2.291,
+      "n_dir": 54,
+      "hit_rate": 0.0,
+      "month": "All"
+    },
+    {
+      "model": "A_trend",
+      "n": 14,
+      "mae": 7.234,
+      "n_dir": 14,
+      "hit_rate": 0.357,
+      "month": "Aug"
+    },
+    {
+      "model": "B_delta",
+      "n": 14,
+      "mae": 4.27,
+      "n_dir": 14,
+      "hit_rate": 0.571,
+      "month": "Aug"
+    },
+    {
+      "model": "frozen_ridge",
+      "n": 14,
+      "mae": 3.543,
+      "n_dir": 14,
+      "hit_rate": 0.643,
+      "month": "Aug"
+    },
+    {
+      "model": "no_change",
+      "n": 14,
+      "mae": 4.793,
+      "n_dir": 14,
+      "hit_rate": 0.0,
+      "month": "Aug"
+    },
+    {
+      "model": "A_trend",
+      "n": 14,
+      "mae": 7.566,
+      "n_dir": 14,
+      "hit_rate": 0.429,
+      "month": "Sep"
+    },
+    {
+      "model": "B_delta",
+      "n": 14,
+      "mae": 1.767,
+      "n_dir": 14,
+      "hit_rate": 0.571,
+      "month": "Sep"
+    },
+    {
+      "model": "frozen_ridge",
+      "n": 14,
+      "mae": 1.975,
+      "n_dir": 14,
+      "hit_rate": 0.5,
+      "month": "Sep"
+    },
+    {
+      "model": "no_change",
+      "n": 14,
+      "mae": 1.729,
+      "n_dir": 14,
+      "hit_rate": 0.0,
+      "month": "Sep"
+    },
+    {
+      "model": "A_trend",
+      "n": 12,
+      "mae": 8.842,
+      "n_dir": 12,
+      "hit_rate": 0.333,
+      "month": "Oct"
+    },
+    {
+      "model": "B_delta",
+      "n": 12,
+      "mae": 1.18,
+      "n_dir": 12,
+      "hit_rate": 0.5,
+      "month": "Oct"
+    },
+    {
+      "model": "frozen_ridge",
+      "n": 12,
+      "mae": 1.281,
+      "n_dir": 12,
+      "hit_rate": 0.75,
+      "month": "Oct"
+    },
+    {
+      "model": "no_change",
+      "n": 12,
+      "mae": 0.783,
+      "n_dir": 12,
+      "hit_rate": 0.0,
+      "month": "Oct"
+    },
+    {
+      "model": "A_trend",
+      "n": 14,
+      "mae": 8.044,
+      "n_dir": 14,
+      "hit_rate": 0.643,
+      "month": "Nov"
+    },
+    {
+      "model": "B_delta",
+      "n": 14,
+      "mae": 1.326,
+      "n_dir": 14,
+      "hit_rate": 0.643,
+      "month": "Nov"
+    },
+    {
+      "model": "frozen_ridge",
+      "n": 14,
+      "mae": 1.643,
+      "n_dir": 14,
+      "hit_rate": 0.0,
+      "month": "Nov"
+    },
+    {
+      "model": "no_change",
+      "n": 14,
+      "mae": 1.643,
+      "n_dir": 14,
+      "hit_rate": 0.0,
+      "month": "Nov"
+    }
+  ],
+  "secondary_probability": {
+    "n": 54,
+    "interval_coverage": {
+      "50%": 0.556,
+      "80%": 0.889,
+      "90%": 0.963
+    },
+    "pit_mean": 0.458,
+    "pit_sd": 0.257,
+    "crps_model": 1.583,
+    "crps_no_change": 1.783,
+    "brier_cut_model": 0.233,
+    "brier_cut_no_change": 0.25
+  },
+  "secondary_options": {
+    "n_reports_with_iv": 54,
+    "S5a_expected_vs_realised": {
+      "n": 54,
+      "mean_expected_move_c": 5.52,
+      "mean_realised_move_c": 8.63,
+      "share_realised_above_expected": 0.704,
+      "mean_vol_crush_pts": 2.06
+    },
+    "S5b_model_trade_by_expected_move": {
+      "small_expected_move": {
+        "n": 20,
+        "mean_usd": -58.8
+      },
+      "large_expected_move": {
+        "n": 20,
+        "mean_usd": -71.9
+      }
+    },
+    "S5c_skew": {
+      "n": 38,
+      "hit_skew_vs_usda": 0.526,
+      "hit_model_vs_usda": 0.632,
+      "model_pnl_agrees_with_skew": {
+        "n": 16,
+        "mean_usd": -159.4
+      },
+      "model_pnl_disagrees_with_skew": {
+        "n": 22,
+        "mean_usd": -4.0
+      }
+    },
+    "S5d_short_straddle": {
+      "n": 54,
+      "mean_usd": -10.2,
+      "ci95_low": -52.2,
+      "ci95_high": 35.7,
+      "win_rate": 0.389,
+      "worst_usd": -318.0
+    }
+  }
+}

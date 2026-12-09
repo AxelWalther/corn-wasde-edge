@@ -15,3 +15,6 @@ data/bloomberg/*
 !data/bloomberg/bbg_dec_corn_template.xlsx
 data/raw/acreage/
 data/raw/markets/
+
+# Bloomberg-derived prices (licence): keep the full trades file local; the _public copy has no prices
+results/final_test_trades.csv

@@ -152,6 +152,15 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
   dry-run: Nov p_model == live snapshot (0.0 diff). Needs July 2027 WASDE ingested for the Aug horizon.
   2026 replay also pre-registered: inputs frozen (data/interim/replay_2026_inputs.csv, SHA-256 in
   FROZEN_INPUTS); score ~12 Jan 2027 with `--season 2026 --run-once` (same day as score_live_jan2027).
-- Next: Bloomberg (Dec prices + consensus + implied vols) -> `python -m src.ingest_bloomberg` ->
-  `python -m src.final_test --run-once` ONCE -> commit results/ -> write-up. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
+- 7 Dec 2026: THIRD STUDY frozen (README "Third study"): pre-season final state yield, horizons 15 Jun /
+  1 Jul / 15 Jul / 1 Aug, 14 states (src/preseason.py; features data/interim/preseason_features.csv;
+  runner src/preseason_test.py --run-once, ~30-60 min, writes results/preseason_results.json). Frozen
+  ridge+state vs trend+pooled. Train 1 Aug: CRPS 6.33 vs 8.27 (-23%), t -3.91, 11/12; vs cond-only not
+  significant (t -0.55). Rules Q1 >=10% CRPS gain at 1 Aug, Q2 t<-2, Q3 cov80 in [0.70,0.90]. NOT YET RUN.
+- 9 Dec 2026: Bloomberg Dec settles + implied vols imported (data/bloomberg/ gitignored; no consensus
+  found). FIRST STUDY ONE-TIME TEST RUN (commit e57da8b, results/final_test_results.json): rule 1 PASS
+  (MAE 2.14 vs trend 7.89; vs no change 2.29), rule 2 PASS (hit 62.5% vs 55%), rule 3 FAIL (40 trades,
+  mean -$65, CI [-283, +121]). S6 CRPS 1.58 vs 1.78. S5: moves bigger than implied; model edge mostly
+  priced (trades agreeing with skew -$159). results/final_test_trades.csv has prices -> gitignored;
+  commit only final_test_trades_public.csv. (GDD, killing degree days >30°C, VPD, precip vs normal, %G/E and its
   change, silking stage), Baseline A/B, Ridge, national aggregation.

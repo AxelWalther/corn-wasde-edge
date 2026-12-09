@@ -1,7 +1,7 @@
 # Can crop and weather data predict USDA's corn yield revisions, and can you trade them?
 
-*corn-wasde-edge: project report. Status: first study frozen, its one-time 2012–2025 test pending
-Bloomberg prices (sections marked **[TO FILL]**); second study (section 11) tested and logged live.*
+*corn-wasde-edge: project report. Status: first study tested once on 2012–2025 (9 Dec 2026, Bloomberg
+December settles); second study (section 11) tested and logged live.*
 
 ## Summary
 
@@ -26,7 +26,14 @@ writing before the 2012–2025 test set was touched.
 - A correct call on USDA's direction can still lose money: in 2005 the model called both the
   August cut and the October raise right and lost on both, because the market expected larger moves.
 
-**Test results (2012–2025): [TO FILL]**
+**Test results (2012–2025, 54 reports, run once): the forecast works, the trade does not.** Two of
+the three pre-registered rules pass. The model called the direction of USDA's revision right 62.5%
+of the time (Aug–Oct), above the condition baseline's 55%, and its probability forecast of USDA's
+number beat "no change" by 11% on CRPS. But one December corn contract traded on its call from the
+close before the report to the report-day close lost $65 per trade on average (40 trades, 95% interval
+−$283 to +$121). Being right about USDA is not the same as being right about the market: when the
+model agreed with the lean of the options market, its trades lost the most, because the move was
+already priced.
 
 **Second study: final state yields (section 11), tested.** Kalshi's liquid corn contracts settle on
 the NASS *final* state yield, not on the monthly revisions. A second model, pre-registered and frozen
@@ -136,15 +143,35 @@ National Ridge regression on 25 features, standardised inside a pipeline, with t
 by leave-one-season-out CV within each refit; November = no change. Code: `src/final_model.py`.
 The test runner (`src/final_test.py`) refuses to run twice and records the git commit it ran on.
 
-## 7. Test results (2012–2025) [TO FILL]
+## 7. Test results (2012–2025)
+
+Run once on 9 Dec 2026 (commit e57da8b; `results/final_test_results.json`), each season refitted on
+all earlier seasons, December corn settles from Bloomberg for every report (102/102 priced; a Yahoo
+cross-check on 50 Oct/Nov report days agrees to a median 0.0 ¢). The first attempt crashed in the
+options side-analysis before writing or printing anything; the label-only fix is commit e57da8b.
 
 | Rule | Result | Pass? |
 |---|---|---|
-| 1. MAE ≥10% better than trend | [TO FILL] | [TO FILL] |
-| 2. Hit rate >55% and above condition baseline (Aug–Oct) | [TO FILL] | [TO FILL] |
-| 3. Mean trade P&L > 0 after costs (95% CI) | [TO FILL] | [TO FILL] |
+| 1. MAE ≥10% better than trend | 2.14 vs 7.89 bu/ac (−73%) | ✓ |
+| 2. Hit rate >55% and above condition baseline (Aug–Oct) | 62.5% vs 55.0% | ✓ |
+| 3. Mean trade P&L > 0 after costs (95% CI) | −$65 per trade, CI [−$283, +$121], 40 trades, 45% winners | ✗ |
 
-[TO FILL: comparison with no change, trend and the condition baseline; by-month table; equity curve.]
+Rule 1 is an easy bar: the trend is a poor forecast of monthly revisions. Against the real benchmarks
+the gain is small:
+
+| MAE (bu/ac) | All | Aug | Sep | Oct | Nov |
+|---|---|---|---|---|---|
+| No change | 2.29 | 4.79 | 1.73 | 0.78 | 1.64 |
+| Condition baseline | 2.17 | 4.27 | 1.77 | 1.18 | 1.33 |
+| **Frozen Ridge** | **2.14** | **3.54** | 1.98 | 1.28 | 1.64 (no call) |
+| Trend | 7.89 | 7.23 | 7.57 | 8.84 | 8.04 |
+
+The model earns its keep in August, when USDA replaces the July trend-based projection with the first
+survey: there it beats "no change" by 26%. In September and October USDA's previous number is very
+hard to beat. The trades follow the same pattern: August +$71 per trade (14 trades), September
+−$176 (14), October −$96 (12). One season dominates the total: 2012 (the drought) lost $3,112 of the
+−$2,612 total, because the model called USDA's cuts correctly while the market had already priced them.
+That is reported, not removed: the rule was fixed in advance.
 
 ## 8. Trading: what a correct forecast is worth
 
@@ -155,8 +182,24 @@ cut (USDA cut 5.8 bu/ac), and December corn *fell* 7¢: the market had priced a 
 react to USDA's surprise against the analyst consensus, not against USDA's previous number.
 
 A secondary analysis against the analyst survey consensus was pre-registered before the test
-(README): accuracy and direction vs the consensus, a price check, and a trade on the model's
-disagreement with the consensus. **[TO FILL]**
+(README), but no historical survey series could be sourced on the terminal, so it did not run.
+
+**The test confirmed it (secondary analyses, not pass/fail):**
+- **The market's lean is the hurdle.** The 25-delta risk reversal (whether calls or puts are dearer
+  the day before the report) called USDA's direction only 52.6% of the time, the model 63.2%. But
+  when the model *agreed* with that lean its trades lost $159 on average (16 trades); when it disagreed
+  they were flat (−$4, 22 trades). A forecast that agrees with the market is already in the price.
+- **Report risk is priced about right.** Report-day moves averaged 8.6 ¢ against 5.5 ¢ implied by the
+  day-before at-the-money vol, and implied vol fell 2.1 points after the report (the vol crush). But
+  selling a straddle into each report averaged −$10 (CI −$52 to +$36): the option market charges a
+  fair premium for the event.
+- **The probabilities are useful (S6).** As a distribution of USDA's printed number, the model beat
+  "no change" on CRPS (1.58 vs 1.78) and Brier for a cut (0.233 vs 0.250); its 80% intervals covered
+  89%, i.e. slightly too wide. That is what a market settling on USDA's number would need.
+
+The lesson, which a desk would recognise: an information edge on the data is not a trading edge in
+the futures that already aggregate that data. It points to markets that settle *on* the numbers
+(section 11) rather than on prices.
 
 ## 9. Limitations
 
@@ -168,8 +211,10 @@ disagreement with the consensus. **[TO FILL]**
 - **Acre weights** are June values; USDA updates harvested acres during the season, which also moves
   the national yield (the state-to-national aggregation reproduces USDA's revision with correlation
   0.95).
-- **Prices:** [TO FILL: Bloomberg settles or proxy]. Report-day slippage is assumed at 1 ¢/bu round
-  trip.
+- **Prices:** Bloomberg December settles (51 of 6,314 days used the last price where the settle was
+  blank). Report-day slippage is assumed at 1 ¢/bu round trip; the settle-to-settle trade ignores
+  intraday timing (USDA publishes at noon ET, so a desk could act within the same session).
+- **No analyst consensus:** the market's expectation is proxied only through options (risk reversal).
 
 ## 10. What I would do next
 

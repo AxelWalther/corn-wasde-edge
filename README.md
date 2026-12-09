@@ -93,6 +93,22 @@ distribution vs a "no change" distribution (previous number, spread of past revi
 score for "USDA cuts" vs the same benchmark. Development check (2005–2011, 28 reports): coverage
 50/82/96%, CRPS 1.66 vs 1.91, Brier 0.212 vs 0.251. Not pass/fail; the frozen model does not change.
 
+### Result of the first study's one-time test (run 9 Dec 2026 on commit e57da8b; `results/final_test_results.json`)
+**Two of three rules pass; the trade fails.** 54 reports 2012–2025, Bloomberg December settles.
+- **Rule 1 ✓** MAE 2.14 vs trend 7.89 bu/ac (−73%). Against the real benchmarks the gain is small;
+  it is concentrated in August (3.54 vs 4.79 for no change, 4.27 for the condition baseline).
+- **Rule 2 ✓** direction hit rate (Aug–Oct) 62.5% vs condition baseline 55.0%.
+- **Rule 3 ✗** 40 trades, mean −$65 per trade after costs, season-bootstrap 95% CI [−$283, +$121],
+  45% winners (August +$71, September −$176, October −$96; 2012 alone −$3,112).
+- **S1–S4 (consensus):** not run; no historical analyst survey could be sourced.
+- **S5 (options):** report-day moves 8.6 ¢ vs 5.5 ¢ implied; vol crush 2.1 points; short straddle −$10
+  (CI −$52 to +$36). Trades that agreed with the risk-reversal lean lost $159 on average (16), those that
+  disagreed −$4 (22): what the model knows is largely priced.
+- **S6 (probabilities):** CRPS 1.58 vs no change 1.78; Brier (cut) 0.233 vs 0.250; coverage 56/89/96%.
+- The first attempt crashed in S5 before writing or printing anything; label-only fix in e57da8b.
+  The full trades file holds Bloomberg prices and stays local; `results/final_test_trades_public.csv`
+  has the same rows without them.
+
 ## Second study: probability of the NASS final state yield (pre-registered 6 Dec 2026)
 **Why:** Kalshi's liquid corn contracts settle on NASS *final* state yields (South Dakota, Wisconsin,
 Nebraska ladders; Iowa production), not on the monthly revisions of the first study. Question: after
@@ -190,16 +206,52 @@ each season separately and are identical for both.
   informative; Nov probabilities equal the live snapshot's exactly (max difference 0.0). Aug 2026 had no
   Kalshi prices (markets listed 18–19 Aug).
 
+## Third study: pre-season probability of the NASS final state yield (pre-registered 7 Dec 2026)
+**Why:** Kalshi's state-yield markets trade for months before USDA's first state forecast (August);
+the second study only starts then. Question: from mid-June to early August, what is the distribution
+of a state's final yield? Code: `src/preseason.py`; one-time runner: `src/preseason_test.py`.
+
+- **Rows:** season × state × horizon; the 14 weather states (~90% of US corn, include the 5 Kalshi states);
+  horizons = cutoff dates 15 Jun, 1 Jul, 15 Jul, 1 Aug (data public strictly before the cutoff).
+- **Target:** e = final state yield − state trend (linear on finals 1980..y−1).
+- **Features (first study's point-in-time pipeline at each cutoff):** condition (%G/E, condition index,
+  change since the previous horizon), 50%-planted date, % silking, drought index (these five centred by
+  the state × horizon mean of the *training* seasons), weather anomalies vs earlier seasons (heat above
+  30 °C and growing degree days since 1 May, rain since 1 Jun, heat and rain last 30 days, root-zone soil
+  moisture 14 days), horizon dummies.
+- **Frozen model:** `ridge + state spread`: pooled Ridge (standardised, λ by inner leave-one-season-out);
+  normal spread = RMS of out-of-sample errors (leave-one-season-out inside the training seasons) by
+  state × horizon, shrunk toward the horizon RMS (K = 4).
+- **Benchmark:** `trend + pooled spread` (the free forecast before August).
+- **Chosen on 2000–2011 among 7 candidates** (means: trend, bias, condition-only OLS, ridge; spreads:
+  pooled, state). 1 Aug: CRPS 6.33 vs 8.27 (−23.4%), season-clustered t = −3.91, better in 11/12
+  seasons, 80% coverage 0.80; 1 Jul −7.6% (t −2.06); 15 Jun −2.3% (t −0.89, no real gain). Kalshi
+  states, all horizons: −11.6% (t −2.06). Ridge vs condition-only: lower at every horizon (1 Aug −3.6%)
+  but not significant (t −0.55): kept for the heat and planting information, tested as a secondary.
+  Ridge learned: heat above 30 °C −1.8 and −1.7 bu per sd (season, last 30 days), late planting −1.4,
+  condition +1.4/+1.6, soil moisture +0.7, silking progress +0.9 (λ ≈ 400).
+- **Test protocol:** 2012–2025 once, each season from seasons 2000..y−1 only (expanding window).
+- **Pre-registered rules (1 Aug horizon, all 14 states):**
+  - **Q1:** mean CRPS at least 10% below the benchmark.
+  - **Q2:** paired CRPS difference significant: season-clustered t < −2.
+  - **Q3:** 80% interval covers between 70% and 90% of finals.
+- **Secondary (reported, not pass/fail):** 15 Jun, 1 Jul, 15 Jul; the five Kalshi states; ridge vs the
+  condition-only model by horizon; coverage by horizon.
+- **Limitation:** finals are Quick Stats' latest values (Kalshi settles on the first-published January
+  figure); condition ratings exist from 2000 only, so the early training seasons are centred on few years.
+
 ## Status
 - [x] Step 1: target data (NASS Crop Production Historical Track Records)
 - [x] Step 2: ingestion into DuckDB (NASS condition/progress/yields, July WASDE, weather, Drought Monitor,
   June Acreage, futures, COT); point-in-time `available_date` on every table, truncation leak test
 - [x] Step 3: features, baselines, Ridge/Lasso, state-level model (development on 2000–2011)
 - [x] Step 4: frozen spec, backtest, one-time test runner; pre-registered secondary analyses S1–S6
-- [ ] Step 4b: first study's one-time 2012–2025 test (waiting for Bloomberg Dec-contract prices,
-  consensus and implied vols)
+- [x] Step 4b: first study's one-time 2012–2025 test (run 9 Dec 2026: rules 1–2 pass, trade rule 3
+  fails; consensus unavailable, so S1–S4 not run)
 - [x] Second study: NASS final state yield distribution: frozen, one-time test run (all rules pass),
   live paper comparison with Kalshi
+- [ ] Third study: pre-season state yield distribution (15 Jun – 1 Aug): frozen 7 Dec 2026; one-time
+  test not yet run
 - [ ] Step 5–6: MCP server + agent pre-report note (optional)
 - [ ] Step 7: write-up ([docs/report.md](docs/report.md): drafted; first-study test results to fill)
 
