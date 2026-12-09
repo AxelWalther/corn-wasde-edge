@@ -31,16 +31,17 @@ Scoring: CRPS, interval coverage, Brier; model vs benchmark = season-clustered p
 ## What would be traded (Part C)
 Kalshi only: state yield ladders (KXSDCORNYIELD, KXWICORNYIELD, KXNECORNYIELD, KXINCORNYIELD from 2027);
 Iowa production (KXIACORN) secondary (acreage risk not modelled); KXUSCORNYIELD and Dec corn futures not
-traded. Windows: 15 Jul–1 Aug (A1; needs its own pre-registration before July 2027) and the day after the
+traded. Windows: 15 Jul–1 Aug (A1; rules M1–M3 registered 9 Dec 2026) and the day after the
 Oct/Nov reports (A2). Size: 1 contract per signal (edge > 2¢ after fee). PAPER ONLY until J1–J3 (Jan 2027)
 and P1–P3 (Jan 2028) pass and the owner has checked terms/Swiss rules; real orders confirmed one by one.
 
 ## Pending dates
 - ~12 Jan 2027 (after the Annual Summary settles Kalshi): `python -m src.score_live_jan2027 --run-once`
   and `python -m src.replay_2027 --season 2026 --run-once`; commit results; add to report Part C.
-- Before July 2027: pre-register the A1 July window against Kalshi. July 2027: `src.ingest_wasde`
+- Before 15 Jun 2027: write + dry-run the M1–M3 runner (pre-season window, docs/preregistration.md);
+  watch whether Kalshi lists 2027 contracts before August. July 2027: `src.ingest_wasde`
   (August horizon of the replay).
-- Jan 2028: `python -m src.replay_2027 --season 2027 --run-once`.
+- Jan 2028: `python -m src.replay_2027 --season 2027 --run-once` and the M1–M3 runner `--run-once`.
 - Weekly: archiver task "corn-wasde-edge market archiver" (Mon 19:00, `pythonw -m src.archive_markets --log`;
   logs in data/raw/markets/_logs/, last line "exit: ok"). Since 9 Dec 2026 it archives Kalshi corn
   yield/production series only (fixed list + discovery by title).

@@ -47,7 +47,8 @@ project points at Kalshi rather than futures.
   pre-registered rules. Each contract pays $1, so this is a test of the model, not a position.
 - **Real money:** not before 2028, and only if the January 2027 rules (J1–J3) and the 2027 replay rules
   (P1–P3) pass, the platform terms and Swiss rules have been checked, and each order is confirmed by hand.
-  The July window still needs its own pre-registration before July 2027.
+  The July window has its own rules (M1–M3, pre-registered 9 Dec 2026; scored only if Kalshi lists
+  the contracts before August, which it did not in 2026).
 
 ## Code map (`src/`)
 

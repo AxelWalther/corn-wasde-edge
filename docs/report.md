@@ -310,8 +310,10 @@ the August and September reports. The registered size is one contract per signal
 fees), held to settlement: at $1 per contract that is a test of the model, not a position. A real-money
 size would be a separate decision, written down before use: a fixed season budget, a cap per state
 (strikes on one state share a single outcome), and a fraction of the Kelly size because four outcomes a
-season give a noisy estimate of the edge. The July window is not covered by the 2027 replay rules and
-needs its own pre-registration before July 2027.
+season give a noisy estimate of the edge. The July window has its own pre-registered rules (M1–M3, 9 Dec 2026):
+model Brier below the market's on 15 July and 1 August pooled, paper P&L above zero, and the Brier
+result also at 1 August alone. In 2026 Kalshi listed the contracts only in mid-August; if that repeats,
+the July rules are not scored and carry over to the next season.
 
 ## 14. Limitations
 

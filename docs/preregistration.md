@@ -263,3 +263,42 @@ each season separately and are identical for both.
 - **Code test (7 Dec 2026, no real outcomes used):** 2026 dry run: Sep/Oct/Nov 23/27/27 contracts, 16/20/18
   informative; Nov probabilities equal the live snapshot's exactly (max difference 0.0). Aug 2026 had no
   Kalshi prices (markets listed 18–19 Aug).
+
+### Pre-season window 2027: A1 vs Kalshi (pre-registered 9 Dec 2026, before any 2027 contract is listed)
+**Question:** before USDA's first state forecast (August 2027 Crop Production), would the frozen A1 model
+have beaten Kalshi's prices? Covers the gap left by the 2027 replay above, which starts at the August
+report. Same definitions as that replay wherever possible. PAPER ONLY.
+
+- **Dates (cutoffs):** 15 Jun, 1 Jul, 15 Jul, 1 Aug 2027 (`HORIZONS` in `src/preseason.py`). Features use
+  data public strictly before each cutoff, as in A1's test.
+- **Model:** frozen A1 `ridge + state spread` (`FROZEN` in `src/preseason.py`, chosen 7 Dec 2026), fitted
+  once on finals 2000–2026 (after the January 2027 Annual Summary). No changes to features, penalty grid,
+  spread or shrinkage. P(final > strike) from the normal distribution, as in A2's live comparison.
+- **Contracts:** every archived Kalshi contract settling on the 2027 NASS final for a state in A1's 14
+  states (today: KXSDCORNYIELD, KXWICORNYIELD, KXNECORNYIELD, KXINCORNYIELD; any new state corn-yield
+  series for one of the 14 states found by the archiver counts too). Iowa production (KXIACORN) from
+  1 Jul only, with acres = Iowa harvested area in the June 2027 Acreage report (yield-only uncertainty,
+  as in `src/live_state.py`). Contracts on states outside the 14, and on the US yield, are excluded.
+- **Market price:** closing yes bid/ask of the daily candle covering **the cutoff date** (US Eastern),
+  from the weekly archive (`quote()` in `src/replay_2027.py`). Valid if ask − bid ≤ 10¢; informative if
+  also mid between 0.05 and 0.95.
+- **Paper trades:** valid contracts with edge > 2¢ after the taker fee (`fee()`/`edges()` in
+  `src/live_state.py`): 1 contract at the closing ask (buy YES) or bid (sell YES), held to settlement;
+  outcome = Kalshi's settlement.
+- **Pass/fail rules (15 Jul and 1 Aug pooled, the two cutoffs where A1's test showed a significant edge):**
+  - **M1:** Brier score of the model below the market mid's on informative contracts.
+  - **M2:** total paper P&L > 0 (95% bootstrap interval by series reported, not part of the rule).
+  - **M3:** M1 also holds at 1 Aug alone (A1's strongest cutoff).
+- **Reported, not pass/fail:** 15 Jun and 1 Jul (A1 showed no significant edge there); log loss; results by
+  state; how many contracts were listed at each cutoff.
+- **Listing condition:** in 2026 Kalshi listed these contracts only on 18–19 Aug. If fewer than 10
+  informative contracts exist across 15 Jul and 1 Aug 2027, M1–M3 are **not scored** (descriptive table
+  only, no conclusion either way) and the rules carry over unchanged to the next season with listings.
+- **Code:** a runner implementing exactly these rules is written and dry-run tested (code only, no
+  outcomes) before 15 Jun 2027; `--run-once` after the 2027 contracts settle (Jan 2028, with the 2027
+  replay); writes `results/preseason_window_2027.json`.
+- **Decision:** July positions with real money are considered only if M1–M3 pass **and** the conditions
+  for real money above (J1–J3, 2027 P1–P3, terms and Swiss rules checked, each order confirmed) hold.
+  Otherwise paper only.
+- **Honest limit:** one season gives one outcome per state, and all strikes and cutoffs of a state share
+  it; this is a go/no-go gate, not proof of an edge.
