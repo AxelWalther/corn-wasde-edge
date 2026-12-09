@@ -240,6 +240,19 @@ of a state's final yield? Code: `src/preseason.py`; one-time runner: `src/presea
 - **Limitation:** finals are Quick Stats' latest values (Kalshi settles on the first-published January
   figure); condition ratings exist from 2000 only, so the early training seasons are centred on few years.
 
+### Result of the third study's one-time test (run 9 Dec 2026 on commit e11f074; `results/preseason_results.json`)
+**All three rules pass.** 1 Aug, 14 states × 14 seasons = 196 forecasts.
+- **Q1 ✓** CRPS 6.19 vs trend 9.47 (−34.6%).
+- **Q2 ✓** season-clustered t = −2.78, better in 13 of 14 seasons.
+- **Q3 ✓** 80% interval covers 84.7% (50%: 54%, 90%: 90%).
+- **By horizon vs trend:** 15 Jun −0.7% (t −0.18, no gain), 1 Jul −10.7% (t −1.58), 15 Jul −23.7%
+  (t −2.22), 1 Aug −34.6%. The information arrives with the crop: nothing in mid-June, most by August.
+- **Five Kalshi states, 1 Aug:** −32.6% (t −2.17, 12/14); all horizons −15.8% (t −1.93).
+- **Ridge vs condition-only:** no significant difference at any horizon (1 Aug −5.7%, t −1.12; 1 Jul
+  +2.3% worse). The gain comes from the crop-condition ratings; heat and planting add little on top.
+- **Coverage of the 80% interval by horizon:** 0.82 / 0.84 / 0.86 / 0.85: slightly too wide, the
+  opposite of the second study.
+
 ## Status
 - [x] Step 1: target data (NASS Crop Production Historical Track Records)
 - [x] Step 2: ingestion into DuckDB (NASS condition/progress/yields, July WASDE, weather, Drought Monitor,
@@ -250,8 +263,8 @@ of a state's final yield? Code: `src/preseason.py`; one-time runner: `src/presea
   fails; consensus unavailable, so S1–S4 not run)
 - [x] Second study: NASS final state yield distribution: frozen, one-time test run (all rules pass),
   live paper comparison with Kalshi
-- [ ] Third study: pre-season state yield distribution (15 Jun – 1 Aug): frozen 7 Dec 2026; one-time
-  test not yet run
+- [x] Third study: pre-season state yield distribution (15 Jun – 1 Aug): frozen 7 Dec 2026; one-time
+  test run 9 Dec 2026, all three rules pass
 - [ ] Step 5–6: MCP server + agent pre-report note (optional)
 - [ ] Step 7: write-up ([docs/report.md](docs/report.md): drafted; first-study test results to fill)
 

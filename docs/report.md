@@ -1,7 +1,8 @@
 # Can crop and weather data predict USDA's corn yield revisions, and can you trade them?
 
 *corn-wasde-edge: project report. Status: first study tested once on 2012–2025 (9 Dec 2026, Bloomberg
-December settles); second study (section 11) tested and logged live.*
+December settles); second study (section 11) tested and logged live; third study (section 12)
+tested 9 Dec 2026, all rules pass.*
 
 ## Summary
 
@@ -42,6 +43,11 @@ On the one-time 2012–2025 test it passed all three of its rules: after the Nov
 "USDA's number is final" by 3.8% on CRPS (season-clustered t = −2.58, better in 11 of 14 seasons),
 with 78% coverage of its 80% intervals. Its tails are too thin, and it was logged on paper against
 live Kalshi prices in December 2026.
+
+**Third study: before USDA's first state forecast (section 12), tested.** From crop ratings and
+weather at 1 August, a frozen model beat the state trend yield by 34.6% on CRPS (t = −2.78, 13 of 14
+seasons, 85% coverage of 80% intervals), passing all three rules. No gain in mid-June; the edge builds
+through July. Almost all of it comes from the crop-condition ratings.
 
 ## 1. The question and why it matters
 
@@ -279,6 +285,49 @@ number, and the evidence for these particular states is weak. The log is scored 
 **What it shows.** A pre-registered probabilistic model can beat USDA's own number on the quantity
 that a liquid market settles on, by a small but significant margin, late in the season. Whether that
 margin survives the market's extra information is the question the live log answers.
+
+## 12. Third study: the state yield before USDA's first forecast
+
+**Why.** Kalshi's state ladders trade from spring, but USDA's first state forecast comes only in
+August, where the second study starts. Before that, the free forecast is the state's trend yield.
+Question: from mid-June to early August, can public crop and weather data give a better probability
+distribution of each state's final yield?
+
+**Design** (README, "Third study", frozen 7 Dec 2026 on 2000–2011). Rows: season × 14 states × four
+cutoff dates (15 Jun, 1 Jul, 15 Jul, 1 Aug), with only data public before each cutoff. Target: final
+yield minus trend. Mean: Ridge on condition ratings, planting date, silking, drought and weather
+anomalies (heat above 30 °C, degree days, rain, soil moisture). Spread: out-of-sample errors by state
+and horizon, shrunk. Benchmark: trend with one spread per horizon.
+
+**One-time test (2012–2025, expanding window, run once on 9 Dec 2026).**
+
+| Rule (1 Aug, all 14 states) | Result | Pass? |
+|---|---|---|
+| Q1. CRPS at least 10% below trend | 6.19 vs 9.47 (−34.6%) | Yes |
+| Q2. Season-clustered t below −2 | −2.78, better in 13 of 14 seasons | Yes |
+| Q3. 80% interval covers 70–90% of finals | 84.7% | Yes |
+
+| Cutoff | CRPS gain vs trend | t (season-clustered) | 80% coverage |
+|---|---|---|---|
+| 15 June | 0.7% | −0.18 | 82% |
+| 1 July | 10.7% | −1.58 | 84% |
+| 15 July | 23.7% | −2.22 | 86% |
+| 1 August | 34.6% | −2.78 | 85% |
+
+On the five states Kalshi lists, the 1 August gain is 32.6% (t = −2.17). The test gain is larger than
+in development (23%) partly because of the 2012 drought (CRPS 13.2 vs trend 30.9); without 2012 it
+is still 27.7%. 2019 is the one season where trend did slightly better.
+
+**What it shows.** The information arrives with the crop: in mid-June the model knows nothing trend
+does not; by mid-July it is clearly better; by 1 August it removes about a third of trend's error. The
+gain comes from the crop-condition ratings: the full Ridge was not significantly better than a model
+on condition alone at any cutoff, so the heat and planting variables are a small refinement, not the
+source. The exception is the extreme year: in 2012 the heat variables cut the error from 16.0
+(condition only) to 13.2, which is when they matter most for a trader. Unlike the second study, the intervals are slightly too wide rather than too narrow.
+
+**For trading.** This gives a tested prior for Kalshi's state ladders in July, before USDA speaks. It
+says nothing yet about Kalshi's prices, which already reflect the same public crop ratings; the 2027
+replay is the test of that.
 
 ## Reproduce
 

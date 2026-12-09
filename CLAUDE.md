@@ -156,7 +156,10 @@ Full design: https://claude.ai/artifact/WKLMHJ7TTnGPk66PgfvgZd
   1 Jul / 15 Jul / 1 Aug, 14 states (src/preseason.py; features data/interim/preseason_features.csv;
   runner src/preseason_test.py --run-once, ~30-60 min, writes results/preseason_results.json). Frozen
   ridge+state vs trend+pooled. Train 1 Aug: CRPS 6.33 vs 8.27 (-23%), t -3.91, 11/12; vs cond-only not
-  significant (t -0.55). Rules Q1 >=10% CRPS gain at 1 Aug, Q2 t<-2, Q3 cov80 in [0.70,0.90]. NOT YET RUN.
+  significant (t -0.55). Rules Q1 >=10% CRPS gain at 1 Aug, Q2 t<-2, Q3 cov80 in [0.70,0.90].
+  ONE-TIME TEST RUN 9 Dec 2026 (commit e11f074, results/preseason_results.json): ALL 3 RULES PASS.
+  1 Aug CRPS 6.19 vs 9.47 (-34.6%), t -2.78, 13/14; cov80 0.85. 15 Jun no gain, 1 Jul -10.7% (t -1.58),
+  15 Jul -23.7% (t -2.22). Kalshi 5 states 1 Aug -32.6% (t -2.17). Ridge vs cond-only: not significant.
 - 9 Dec 2026: Bloomberg Dec settles + implied vols imported (data/bloomberg/ gitignored; no consensus
   found). FIRST STUDY ONE-TIME TEST RUN (commit e57da8b, results/final_test_results.json): rule 1 PASS
   (MAE 2.14 vs trend 7.89; vs no change 2.29), rule 2 PASS (hit 62.5% vs 55%), rule 3 FAIL (40 trades,
