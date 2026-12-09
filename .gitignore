@@ -18,3 +18,6 @@ data/raw/markets/
 
 # Bloomberg-derived prices (licence): keep the full trades file local; the _public copy has no prices
 results/final_test_trades.csv
+
+# editor settings
+.vscode/
