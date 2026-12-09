@@ -149,8 +149,10 @@ def options_analysis(p: pd.DataFrame, legs: pd.DataFrame) -> dict:
     if crush.notna().any():
         s5a["mean_vol_crush_pts"] = round(float(crush.mean()), 2)
 
-    t = trades(p, legs[["year", "month", "entry_settle", "exit_settle", "move_c", "contract",
-                        "price_source"]])
+    # the raw trades file has no label columns: add them as backtest.legs_bloomberg() does (labels only)
+    lab = legs.assign(contract=legs.get("contract", "Dec"), price_source=legs.get("price_source", "bloomberg settle"))
+    t = trades(p, lab[["year", "month", "entry_settle", "exit_settle", "move_c", "contract",
+                       "price_source"]])
     t = t[t["position"] != 0].merge(L[["year", "month", "exp_move_c", "rr25_entry"]], on=["year", "month"])
     s5b = {}
     if len(t):
