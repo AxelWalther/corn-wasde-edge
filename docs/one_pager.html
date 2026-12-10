@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>corn-wasde-edge: one-page summary</title>
+<style>
+  @page { size: A4; margin: 10mm 13mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #191919; font-size: 9.1pt; line-height: 1.3; margin: 0; }
+  h1 { font-size: 15pt; margin: 0 0 2px; }
+  .sub { color: #666; font-size: 9pt; margin-bottom: 8px; }
+  h2 { font-size: 10.2pt; margin: 7px 0 2px; border-bottom: 1px solid #e6e6e6; padding-bottom: 2px; }
+  p { margin: 3px 0; }
+  ul { margin: 3px 0 3px 16px; padding: 0; }
+  li { margin: 1px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 8.8pt; margin: 4px 0; }
+  th, td { text-align: left; padding: 3px 5px; border-bottom: 1px solid #e6e6e6; vertical-align: top; }
+  th { color: #666; font-weight: 600; }
+  .pass { font-weight: 600; }
+  img { width: 100%; margin: 3px 0 0; }
+  .figs { display: block; }
+  .figs img { width: 64%; display: block; margin: 2px auto; }
+  .foot { color: #666; font-size: 8pt; margin-top: 6px; }
+</style>
+</head>
+<body>
+<h1>Calibrated probabilities for USDA's corn yield numbers, tested against markets</h1>
+<div class="sub">Axel Walther · github.com/AxelWalther/corn-wasde-edge · Python, DuckDB, scikit-learn · Dec 2026</div>
+
+<h2>Question</h2>
+<p>USDA's corn yield estimates move grain markets and settle Kalshi prediction contracts. Can public crop
+ratings and weather, used only as they were known at the time, produce better-calibrated probabilities
+for those numbers than the free benchmarks, and is that edge worth anything in the markets that trade on them?</p>
+
+<h2>Method</h2>
+<ul>
+  <li><b>Point-in-time pipeline</b> (USDA crop reports, condition ratings, weather, drought, 2000–2025): every
+      record carries the date it became public; a leak test recomputes all features on truncated data (0 mismatches).</li>
+  <li><b>Pre-registered:</b> model, benchmark and pass/fail rules committed publicly before one out-of-sample run
+      on 2012–2025, each season forecast only from earlier seasons. Failures are reported, not tuned away.</li>
+  <li><b>Models:</b> Ridge regression for the centre, out-of-sample errors (shrunk by state) for the width;
+      scored with CRPS, interval coverage and season-clustered paired tests.</li>
+</ul>
+
+<h2>Results (one-time test, 2012–2025)</h2>
+<table>
+  <tr><th>Question</th><th>Benchmark</th><th>Result</th></tr>
+  <tr><td>State final yield, before USDA's first state forecast</td><td>State trend</td>
+      <td class="pass">Pass: 1 Aug error −34.6%, t = −2.78, better in 13 of 14 seasons</td></tr>
+  <tr><td>State final yield, after each USDA report</td><td>USDA's latest number</td>
+      <td class="pass">Pass: after Nov −3.8%, t = −2.58, 11 of 14 seasons</td></tr>
+  <tr><td>Direction of USDA's national revision</td><td>Condition-only model</td>
+      <td class="pass">Pass: 62.5% vs 55% (Aug–Oct)</td></tr>
+  <tr><td>December corn trade on report day</td><td>Zero after costs</td>
+      <td><b>Fail:</b> −$65 per trade, 95% CI [−$283, +$121], 40 trades</td></tr>
+  <tr><td>Model vs Kalshi prices (paper)</td><td>Market mid</td>
+      <td>Pending: scored Jan 2027 and Jan 2028 under pre-registered rules</td></tr>
+</table>
+
+<div class="figs">
+  <img src="fig/edge_through_season.png" alt="CRPS gain through the season">
+  <img src="fig/futures_trade_pnl.png" alt="Cumulative P&L of the futures trade">
+</div>
+
+<h2>What it shows</h2>
+<ul>
+  <li><b>The forecast edge builds with the crop:</b> nothing in mid-June, a third of the trend's error removed by
+      1 August, mostly from the crop-condition ratings; heat matters in extreme years (2012).</li>
+  <li><b>An information edge is not a trading edge.</b> The model called USDA right more often than the baselines,
+      yet lost in futures: the options market's lean already priced the same view (trades agreeing with it lost most).</li>
+  <li><b>So the right market settles on USDA's number itself.</b> The state forecasts are now paper-traded against
+      Kalshi's state-yield contracts (1 contract per signal, edge &gt; 2¢ after fees), with real money only if
+      the pre-registered gates pass.</li>
+</ul>
+
+<div class="foot">Data: USDA NASS, WASDE, ERA5 (Open-Meteo), US Drought Monitor, Bloomberg (December corn settles and
+implied vols; licensed, not redistributed), Kalshi public API. Full write-up and dated pre-registrations in the repository.</div>
+</body>
+</html>

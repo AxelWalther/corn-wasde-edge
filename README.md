@@ -18,6 +18,11 @@ earlier seasons and data public at the time.
 **In one line:** the forecasts work and are calibrated, but futures already price public crop data, so
 the test that matters is against contracts that settle on USDA's number itself (Part C).
 
+![CRPS gain of the state forecast through the season](docs/fig/edge_through_season.png)
+
+![Cumulative P&L of the December corn report-day trade](docs/fig/futures_trade_pnl.png)
+
+- **One-page summary (PDF):** [docs/one_pager.pdf](docs/one_pager.pdf)
 - **Write-up:** [docs/report.md](docs/report.md)
 - **Pre-registrations, word for word, with each result:** [docs/preregistration.md](docs/preregistration.md)
 - **Results files:** `results/` (one-time runs; each records the commit it ran on)

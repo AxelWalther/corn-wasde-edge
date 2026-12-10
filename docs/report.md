@@ -361,4 +361,5 @@ python -m src.live_state --season 2026   # paper comparison with live Kalshi quo
 python -m src.archive_markets            # weekly Kalshi corn-yield archive
 python -m src.score_live_jan2027 --run-once        # after settlement, ~12 Jan 2027
 python -m src.replay_2027 --season 2026 --run-once # same day
+python -m src.figures                    # README / one-pager charts from results/
 ```
