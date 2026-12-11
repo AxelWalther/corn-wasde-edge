@@ -3,17 +3,46 @@
 **Turning public crop and weather data into calibrated probabilities for USDA's corn yield numbers,
 tested against futures and prediction markets.**
 
+**In plain words.** Every January, USDA publishes each US state's final corn yield (bushels per acre).
+Kalshi, a regulated prediction market, lists contracts that pay $1 if, say, South Dakota's final yield
+ends above 150. This project forecasts each state's final yield months ahead as a *probability
+distribution* (not one number), turns it into the probability that each contract pays, and compares
+that with the market price. It also checks whether the same kind of forecast can be traded in corn futures.
+
+```mermaid
+flowchart LR
+    D["Public data, as known on the date<br/>crop ratings · planting · weather · drought ·<br/>USDA's own forecasts"] --> M["Ridge model<br/>A1: June to August<br/>A2: after each USDA report"]
+    M --> P["Distribution of the<br/>state's final yield<br/>(centre + width)"]
+    P --> Q["P(final above strike)<br/>for each Kalshi contract"]
+    Q --> T{"Model probability minus<br/>price minus fee > 2¢?"}
+    T -- yes --> X["Paper trade: 1 contract<br/>held to settlement"]
+    T -- no --> N["No trade"]
+    B["Part B: same discipline on the<br/>US revision and corn futures"] -.->|"futures trade failed, so test<br/>contracts that pay on USDA's number"| Q
+```
+
 Every model here was developed on 2000–2011. Each model, its benchmark and its pass/fail rules were
 committed to this repository *before* a single run on 2012–2025, with each season forecast only from
 earlier seasons and data public at the time.
 
-| Part | Question | Benchmark | Test 2012–2025 (run once) |
+| Part | Question | Benchmark (the free forecast) | Test 2012–2025, run once (CRPS −34.6% = forecast error 35% lower) |
 |---|---|---|---|
 | **A1** State yield, 15 Jun–1 Aug | Distribution of each state's final yield before USDA's first state forecast | State trend | **Pass 3/3:** 1 Aug CRPS −34.6%, t −2.78, 13/14 seasons |
 | **A2** State yield, Aug–Nov | Same, after each USDA report | USDA's latest number | **Pass 3/3:** after Nov −3.8%, t −2.58, 11/14 seasons |
 | **B1** US yield revision | USDA's next national number | Trend, no change, condition baseline | **Pass 2/2:** direction 62.5% vs 55%; real gain only in August |
 | **B2** December corn trade | Long/short on report day | Zero after costs | **Fail:** −$65/trade, CI [−$283, +$121] |
 | **C** Market check | Do the state probabilities beat Kalshi's prices? | Kalshi mid | **Pending:** scored ~12 Jan 2027 and Jan 2028 |
+
+**How each part was judged (rules fixed before the test; full text in
+[docs/preregistration.md](docs/preregistration.md)):**
+- **A1 and A2, the same three tests:** (1) the probability-forecast error (CRPS) is at least 10% (A1, at
+  1 August) or 3% (A2, after November) below the benchmark's; (2) the gain is consistent across seasons, not
+  one lucky year (season-clustered t below −2); (3) the ranges are honest: the 80% interval contains the
+  actual final yield in 70–90% of cases.
+- **B:** (1) error at least 10% below trend; (2) USDA's direction called right more than 55% of the time
+  and more often than a condition-only model; (3) average trade profit above zero after costs.
+- **C (pending):** (1) the model's probabilities beat Kalshi's prices (Brier score, the squared error of a
+  probability); (2) the paper trades make money; (3) test (1) also holds at the strongest date on its own.
+  Real money only if all pass.
 
 **In one line:** the forecasts work and are calibrated, but futures already price public crop data, so
 the test that matters is against contracts that settle on USDA's number itself (Part C).
@@ -27,21 +56,24 @@ the test that matters is against contracts that settle on USDA's number itself (
 - **Pre-registrations, word for word, with each result:** [docs/preregistration.md](docs/preregistration.md)
 - **Results files:** `results/` (one-time runs; each records the commit it ran on)
 
-## One model, two stages of the season
+## One recipe, two models
 
-All of Part A is one model family: a Ridge regression for the centre of the distribution and, for its
-width, the model's own out-of-sample errors on earlier seasons, by state and horizon, shrunk toward the
-average. **A1** uses crop ratings, planting and silking progress, drought and weather before USDA speaks;
-**A2** uses USDA's state forecasts and their revisions after it does. Part B applies the same discipline
-to the national revision and the futures market, and is a finished (negative) result: it is why the
-project points at Kalshi rather than futures.
+Part A uses one recipe, fitted as two separate models because the information changes in August:
+- **Centre:** a Ridge regression predicts how far the final yield will land from a starting point
+  (A1: the state's trend yield; A2: USDA's latest state forecast).
+- **Width:** the model's own out-of-sample errors on earlier seasons, by state and date, shrunk toward the
+  average (a state with few seasons does not get an extreme width).
+- Centre and width give a normal distribution, from which any contract's probability follows.
 
-## What the model looks at
+Part B applies the same discipline to the national revision and the futures market and is a finished
+(negative) result: it is why the project points at Kalshi rather than futures.
 
-Inputs of the pre-season model (A1), each as it was known before the forecast date. Weather is measured
-as the gap to the average of *earlier* seasons, so a value says "hotter / wetter than usual". The learned
-effect is the Ridge coefficient fitted on 2000–2011, in bu/ac of final yield per one standard deviation of
-the input (Ridge shrinks them all, so read signs and relative sizes, not exact magnitudes).
+### A1: before USDA's first state forecast (15 June – 1 August)
+
+Each input is taken as it was known before the forecast date. Weather is measured as the gap to the
+average of *earlier* seasons, so a value says "hotter / wetter than usual". The learned effect is the
+Ridge coefficient fitted on 2000–2011, in bu/ac of final yield per one standard deviation of the input
+(Ridge shrinks them all, so read signs and relative sizes, not exact magnitudes).
 
 | Input | Source | Why it matters for corn | Learned effect |
 |---|---|---|---|
@@ -59,10 +91,52 @@ The crop ratings carry most of the signal; heat and planting date refine it, and
 years (2012). The national model (Part B) also uses vapour-pressure deficit (how dry the air is) and heat
 in the two weeks around each state's silking date.
 
+### A2: after each USDA report (August – November)
+
+Once USDA publishes a state forecast, it already contains most of the information, so A2 starts from
+USDA's number and only learns what is systematic in USDA's own revisions.
+
+| Input (all public at the report) | What it captures | Learned effect |
+|---|---|---|
+| USDA's state forecast minus the state's trend | **mean reversion**: forecasts far above trend tend to come down | −0.08 bu per bu |
+| USDA's last revision for the state | **momentum**: revisions tend to continue | +0.12 |
+| USDA's revision to the national yield | momentum at the national level | +0.16 |
+| USDA's state revision since August; US yield vs its trend | slower-moving context | +0.02; +0.05 bu per bu |
+| Report month | how much revision is still to come | shifts by month |
+
+(Raw units: bu/ac of final yield per bu/ac of the input; Ridge fitted on 2000–2011, λ ≈ 400.)
+
 **Models tried (development, 2000–2011):** trend → condition-only regression → Ridge (kept). Lasso's
 variable choice was unstable. Gradient-boosted trees (`src/boosting_dev.py`) were worse than Ridge at
 every date (1 August: 12.7% higher CRPS, t = +5.0, Ridge better in 11 of 12 seasons): trees cannot
 predict beyond the worst outcome in their training data, and 11 seasons contain few droughts.
+
+## From data to a trade: one real example
+
+South Dakota, 6 December 2026, after USDA's November report (from the frozen paper-trading snapshot):
+
+1. **USDA's latest number:** 153.0 bu/ac.
+2. **Model centre (A2):** 154.3, USDA's number nudged up by the momentum and mean-reversion effects.
+3. **Model width:** 5.35 bu, so the 80% range for the final yield is about 147.5 to 161.2.
+4. **Contract "South Dakota final yield above 150":** USDA prints whole bushels, so it pays if the final is
+   151 or more. The model's probability: P(final > 150.5) = **76%**.
+5. **Market:** Kalshi's ask is **63¢** for a contract that pays $1, plus a 2¢ fee.
+6. **Edge:** 76 − 63 − 2 = **11¢** > 2¢, so the rule says paper-buy 1 contract at 63¢. It pays $1 if USDA's
+   January final is above 150, otherwise nothing; scored around 12 January 2027 with the 13 other signals.
+
+The honest caveat: by December the market has seen a month of harvest results that the model has not, so
+an 11¢ gap may be the market knowing more, not the model being right. That is exactly what the
+pre-registered January scoring checks.
+
+### Terms used
+- **CRPS:** the error of a probability forecast; the equivalent of mean absolute error for a whole
+  distribution. It rewards a forecast that is both centred on the outcome and appropriately narrow.
+- **Calibrated:** the stated probabilities are honest; 80% ranges contain the outcome about 80% of the time.
+- **Benchmark:** the free forecast anyone has without a model (the trend yield, or USDA's own number).
+- **Season-clustered t:** tests whether the gain holds across seasons rather than coming from one year;
+  below −2 means consistent.
+- **Pre-registered:** the model and the rules were committed publicly before the test was run, so they
+  could not be adjusted after seeing the answer.
 
 ## What would be traded
 
@@ -88,10 +162,11 @@ predict beyond the worst outcome in their training data, and 11 seasons contain 
 | Part | Files |
 |---|---|
 | Data pipeline (point-in-time, DuckDB) | `ingest_nass`, `ingest_wasde`, `release_calendar`, `ingest_acreage`, `ingest_weather`, `ingest_prices`, `db`, `features` |
-| A1 | `preseason` (development), `preseason_test` (one-time test) |
+| A1 | `preseason` (development), `preseason_test` (one-time test), `boosting_dev` (boosted-tree comparison) |
 | A2 | `state_final` (development), `state_final_test` (one-time test), `live_state` (live Kalshi comparison) |
 | B | `nowcast`, `models`, `state_model` (development), `final_model`, `prob_forecast`, `backtest`, `final_test` (one-time test), `bloomberg_template`, `ingest_bloomberg` |
 | C | `archive_markets` (weekly Kalshi archive), `score_live_jan2027`, `replay_2027` |
+| Figures | `figures` (README and one-pager charts, from `results/` only) |
 
 The one-time runners (`*_test`, `final_test`, `score_live_jan2027`, `replay_2027`) need `--run-once`,
 refuse to run if their results exist, and record the git commit. Frozen inputs are checked by SHA-256.

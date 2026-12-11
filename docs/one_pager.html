@@ -30,9 +30,8 @@
 <div class="sub">Axel Walther · github.com/AxelWalther/corn-wasde-edge · Python, DuckDB, scikit-learn · Dec 2026</div>
 
 <h2>Question</h2>
-<p>USDA's corn yield estimates move grain markets and settle Kalshi prediction contracts. Can public crop
-ratings and weather, used only as they were known at the time, produce better-calibrated probabilities
-for those numbers than the free benchmarks, and is that edge worth anything in the markets that trade on them?</p>
+<p>USDA's corn yield numbers move grain markets and settle Kalshi contracts. Can public crop and weather data, used only
+as known at the time, give better-calibrated probabilities for them than the free benchmarks, and is that worth money?</p>
 
 <h2>Method</h2>
 <ul>
@@ -72,6 +71,9 @@ reanalysis; drought: US Drought Monitor.</p>
   <tr><td>Model vs Kalshi prices (paper)</td><td>Market mid</td>
       <td>Pending: scored Jan 2027 and Jan 2028 under pre-registered rules</td></tr>
 </table>
+<p class="note">Each state-yield "pass" = three rules fixed in advance: beat the benchmark's probability-forecast error
+(CRPS) by a set margin (10% / 3%), consistently across seasons (season-clustered t &lt; −2), with honest ranges
+(80% intervals contain the final 70–90% of the time).</p>
 
 <div class="figs">
   <img src="fig/edge_through_season.png" alt="CRPS gain through the season">
@@ -85,8 +87,9 @@ reanalysis; drought: US Drought Monitor.</p>
   <li><b>An information edge is not a trading edge.</b> The model called USDA right more often than the baselines,
       yet lost in futures: the options market's lean already priced the same view (trades agreeing with it lost most).</li>
   <li><b>So the right market settles on USDA's number itself.</b> The state forecasts are now paper-traded against
-      Kalshi's state-yield contracts (1 contract per signal, edge &gt; 2¢ after fees), with real money only if
-      the pre-registered gates pass.</li>
+      Kalshi's state-yield contracts, which pay $1 if USDA's final yield ends above a threshold. Example
+      (6 Dec 2026): South Dakota above 150 bu, model 76% vs price 63¢ + 2¢ fee → 11¢ edge → paper-buy 1 contract.
+      Real money only if the pre-registered gates pass.</li>
 </ul>
 
 <div class="foot">Data: USDA NASS, WASDE, ERA5 (Open-Meteo), US Drought Monitor, Bloomberg (December corn settles and
