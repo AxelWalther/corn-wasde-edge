@@ -119,6 +119,18 @@ USDA reports: *mean reversion* (a state forecast far above trend tends to come d
 *momentum* (USDA's last state revision +0.12 and the national revision +0.16 tend to continue). Both
 heavily shrunk (λ ≈ 400).
 
+**Boosted trees, tried and rejected (development only, `src/boosting_dev.py`).** Gradient boosting fits
+hundreds of small decision trees in sequence, each to the errors left by the others, and can find
+thresholds and interactions (heat that only hurts at pollination) that a linear model cannot. Tested
+against the A1 Ridge with everything else identical (features, spread, leave-one-season-out on 2000–2011,
+tree settings tuned by inner cross-validation), it was worse at every date: 15 June +4.6% CRPS, 1 July
++7.6%, 15 July +9.3%, 1 August +12.7% (t = +5.0; Ridge better in 11 of 12 seasons), and worse than the
+condition-only regression. The cross-validation chose the weakest trees on offer. The reason shows in the
+worst shortfalls: Texas 2011 finished 42 bu below trend; Ridge predicted −28, boosting −10. A tree cannot
+predict beyond the outcomes in its training data, while a linear model extends its slope when heat and
+ratings are extreme. With thousands of county-level rows boosting may well win; with 12 seasons of state
+data it does not. The 2012–2025 test set was not used for this comparison.
+
 ### 5. Test results (2012–2025, run once)
 
 Each stage had three rules: a minimum CRPS gain (A1: 10% at 1 Aug; A2: 3% after November), a

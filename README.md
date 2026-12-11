@@ -36,6 +36,34 @@ average. **A1** uses crop ratings, planting and silking progress, drought and we
 to the national revision and the futures market, and is a finished (negative) result: it is why the
 project points at Kalshi rather than futures.
 
+## What the model looks at
+
+Inputs of the pre-season model (A1), each as it was known before the forecast date. Weather is measured
+as the gap to the average of *earlier* seasons, so a value says "hotter / wetter than usual". The learned
+effect is the Ridge coefficient fitted on 2000–2011, in bu/ac of final yield per one standard deviation of
+the input (Ridge shrinks them all, so read signs and relative sizes, not exact magnitudes).
+
+| Input | Source | Why it matters for corn | Learned effect |
+|---|---|---|---|
+| Crop condition: % rated good/excellent and a 1–5 condition index | USDA Crop Progress (weekly) | farmers' and agronomists' field-by-field read of the crop | +1.4 and +1.6 |
+| Heat: days above 30 °C, since 1 May and in the last 30 days | ERA5 reanalysis (Open-Meteo) | heat stress cuts kernels, worst around pollination | −1.8 and −1.7 |
+| Planting date (day the state is 50% planted) | USDA Crop Progress | late planting shortens the season and pushes pollination into hotter weeks | −1.4 |
+| Silking progress (% of the crop pollinating) | USDA Crop Progress | a crop ahead of schedule has passed its riskiest stage | +0.9 |
+| Root-zone soil moisture, last 14 days | ERA5 reanalysis | water the roots can reach in the weeks that decide yield | +0.7 |
+| Growing degree days since 1 May | ERA5 reanalysis | accumulated warmth; beyond a point it means heat, not growth | −0.9 |
+| Rainfall, since 1 June and last 30 days | ERA5 reanalysis | water supply; mostly already reflected in ratings and soil moisture | −0.2 and +0.3 |
+| Weekly change in % good/excellent | USDA Crop Progress | whether the crop is improving or deteriorating | +0.3 |
+| Drought severity index | US Drought Monitor | area and intensity of drought in the state | −0.1 |
+
+The crop ratings carry most of the signal; heat and planting date refine it, and matter most in extreme
+years (2012). The national model (Part B) also uses vapour-pressure deficit (how dry the air is) and heat
+in the two weeks around each state's silking date.
+
+**Models tried (development, 2000–2011):** trend → condition-only regression → Ridge (kept). Lasso's
+variable choice was unstable. Gradient-boosted trees (`src/boosting_dev.py`) were worse than Ridge at
+every date (1 August: 12.7% higher CRPS, t = +5.0, Ridge better in 11 of 12 seasons): trees cannot
+predict beyond the worst outcome in their training data, and 11 seasons contain few droughts.
+
 ## What would be traded
 
 | Contract (Kalshi, settles on NASS's January Annual Summary) | Model | Status |

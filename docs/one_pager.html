@@ -17,9 +17,12 @@
   th { color: #666; font-weight: 600; }
   .pass { font-weight: 600; }
   img { width: 100%; margin: 3px 0 0; }
-  .figs { display: block; }
-  .figs img { width: 64%; display: block; margin: 2px auto; }
+  .figs { display: flex; justify-content: space-between; align-items: flex-start; }
+  .figs img { width: 49.4%; display: block; margin: 2px 0; }
   .foot { color: #666; font-size: 8pt; margin-top: 6px; }
+  table.inputs { font-size: 8.4pt; margin: 2px 0; }
+  table.inputs td, table.inputs th { padding: 2px 5px; }
+  .note { color: #666; font-size: 7.8pt; margin: 1px 0 0; }
 </style>
 </head>
 <body>
@@ -38,8 +41,22 @@ for those numbers than the free benchmarks, and is that edge worth anything in t
   <li><b>Pre-registered:</b> model, benchmark and pass/fail rules committed publicly before one out-of-sample run
       on 2012–2025, each season forecast only from earlier seasons. Failures are reported, not tuned away.</li>
   <li><b>Models:</b> Ridge regression for the centre, out-of-sample errors (shrunk by state) for the width;
-      scored with CRPS, interval coverage and season-clustered paired tests.</li>
+      scored with CRPS, interval coverage and season-clustered paired tests. Gradient-boosted trees were tried and
+      lost to Ridge at every date (+12.7% error on 1 Aug, t = +5.0): trees cannot extrapolate to droughts worse
+      than any in 11 training seasons.</li>
 </ul>
+
+<h2>What the model looks at (each input as known before the forecast date; weather vs earlier seasons)</h2>
+<table class="inputs">
+  <tr><th>Input</th><th>Why it matters for corn</th><th>Learned effect*</th></tr>
+  <tr><td>Crop condition (% good/excellent, condition index)</td><td>field-by-field read of the crop (USDA)</td><td>+1.4 / +1.6</td></tr>
+  <tr><td>Heat: days above 30 °C, season and last 30 days</td><td>heat stress, worst around pollination</td><td>−1.8 / −1.7</td></tr>
+  <tr><td>Planting date</td><td>late planting shortens the season</td><td>−1.4</td></tr>
+  <tr><td>Silking progress · root-zone soil moisture (14 days)</td><td>stage reached · water the roots can reach</td><td>+0.9 · +0.7</td></tr>
+  <tr><td>Growing degree days · rainfall · drought index</td><td>warmth · water supply · drought area</td><td>−0.9 · ±0.3 · −0.1</td></tr>
+</table>
+<p class="note">*Ridge coefficient on 2000–2011, bu/ac of final yield per 1 standard deviation of the input. Weather: ERA5
+reanalysis; drought: US Drought Monitor.</p>
 
 <h2>Results (one-time test, 2012–2025)</h2>
 <table>
