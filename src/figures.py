@@ -34,8 +34,8 @@ def season_edge() -> pd.DataFrame:
 
 def fig_edge(d: pd.DataFrame) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(9, 3.6), sharey=True, gridspec_kw={"wspace": 0.08})
-    titles = {"A1": "Before USDA's first state forecast\nvs the state trend yield",
-              "A2": "After each USDA report\nvs USDA's own latest number"}
+    titles = {"A1": "Early-season forecast (A1), before USDA's first\nstate forecast: compared with the trend yield",
+              "A2": "After-report forecast (A2), Aug to Nov:\ncompared with USDA's own latest number"}
     for ax, (stage, g) in zip(axes, d.groupby("stage")):
         sig = g["t"] < -2
         ax.bar(g["label"], g["gain"], width=0.6, color=[BLUE if s else BLUE_LIGHT for s in sig], zorder=2)
@@ -46,10 +46,10 @@ def fig_edge(d: pd.DataFrame) -> None:
         ax.set_title(titles[stage], fontsize=10, color=INK, loc="left")
         ax.grid(axis="y", color=GRID, lw=0.8, zorder=0)
         ax.tick_params(length=0)
-    axes[0].set_ylabel("Probability-forecast error reduction\n(CRPS, % vs benchmark)")
+    axes[0].set_ylabel("Forecast error reduction vs the\nfree benchmark (%, higher = better)")
     axes[0].set_ylim(-5, 40)
-    fig.text(0.01, -0.04, "Out-of-sample test 2012–2025, each season forecast only from earlier seasons. "
-             "Dark bars: significant (season-clustered t < −2); light: not significant.",
+    fig.text(0.01, -0.07, "Out-of-sample test 2012–2025, each season forecast only from earlier seasons.\n"
+             "Dark bars: consistent across seasons (season-clustered t < −2); light: not. Error = CRPS.",
              fontsize=8, color=INK_2)
     fig.savefig(FIG / "edge_through_season.png", bbox_inches="tight", facecolor="white")
     plt.close(fig)
@@ -77,11 +77,11 @@ def fig_pnl() -> None:
                 (i12 + 1, t["cum"].iloc[i12]), xytext=(4.5, -500), textcoords="data",
                 fontsize=8, color=INK_2, va="center",
                 arrowprops={"arrowstyle": "-", "color": INK_2, "lw": 0.8})
-    ax.set_ylabel("Cumulative P&L, $ per contract")
+    ax.set_ylabel("Cumulative profit / loss, $ per contract")
     ax.set_title("Right about USDA, wrong about the market: December corn on report day "
                  "(Aug–Oct, 2012–2025)", fontsize=10, color=INK, loc="left")
-    fig.text(0.01, -0.04, "1 contract, long if the model expects a cut, short if a raise; close before the "
-             "report to report-day close, after 1 ¢/bu costs. Same forecasts called USDA's direction 62.5% "
+    fig.text(0.01, -0.07, "1 contract: buy if the model expects USDA to cut, sell if it expects a raise; in at the close the day "
+             "before the report,\nout at report-day close, after 1 ¢/bu costs. Same forecasts called USDA's direction 62.5% "
              "of the time.", fontsize=8, color=INK_2)
     fig.savefig(FIG / "futures_trade_pnl.png", bbox_inches="tight", facecolor="white")
     plt.close(fig)

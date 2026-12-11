@@ -22,16 +22,21 @@
   .foot { color: #666; font-size: 8pt; margin-top: 6px; }
   table.inputs { font-size: 8.4pt; margin: 2px 0; }
   table.inputs td, table.inputs th { padding: 2px 5px; }
+  .brief { background: #f3f7fc; border-left: 3px solid #257de0; padding: 4px 7px; margin: 2px 0 3px; }
+  .skills { color: #444; font-size: 8.6pt; margin: 2px 0 0; }
+  .t { color: #666; font-weight: normal; font-size: 8pt; }
   .note { color: #666; font-size: 7.8pt; margin: 1px 0 0; }
 </style>
 </head>
 <body>
-<h1>Calibrated probabilities for USDA's corn yield numbers, tested against markets</h1>
-<div class="sub">Axel Walther · github.com/AxelWalther/corn-wasde-edge · Python, DuckDB, scikit-learn · Dec 2026</div>
-
-<h2>Question</h2>
-<p>USDA's corn yield numbers move grain markets and settle Kalshi contracts. Can public crop and weather data, used only
-as known at the time, give better-calibrated probabilities for them than the free benchmarks, and is that worth money?</p>
+<h1>Forecasting US corn harvests, and testing the forecasts against markets</h1>
+<div class="sub">Axel Walther · github.com/AxelWalther/corn-wasde-edge · Dec 2026</div>
+<p class="brief"><b>In brief:</b> every January USDA publishes each US state's final corn yield; grain prices move on it and
+prediction-market contracts pay out on it. I built a model that forecasts it months ahead, as a probability, from data public
+at the time. By 1 August its error is 35% smaller than the standard trend forecast (13 of 14 test years). Predicting USDA
+well did not pay in corn futures (the market already knew), so it is now tested live against a prediction market (Jan 2027).</p>
+<p class="skills"><b>Skills shown:</b> Python · SQL (DuckDB) · scikit-learn · time-series cross-validation · probabilistic forecasting ·
+pre-registered backtesting</p>
 
 <h2>Method</h2>
 <ul>
@@ -59,17 +64,17 @@ reanalysis; drought: US Drought Monitor.</p>
 
 <h2>Results (one-time test, 2012–2025)</h2>
 <table>
-  <tr><th>Question</th><th>Benchmark</th><th>Result</th></tr>
+  <tr><th>What was tested</th><th>Compared with</th><th>Result</th></tr>
   <tr><td>State final yield, before USDA's first state forecast</td><td>State trend</td>
-      <td class="pass">Pass: 1 Aug error −34.6%, t = −2.78, better in 13 of 14 seasons</td></tr>
+      <td class="pass">✔ Error 35% smaller by 1 Aug, better in 13 of 14 years <span class="t">(CRPS −34.6%, t = −2.78)</span></td></tr>
   <tr><td>State final yield, after each USDA report</td><td>USDA's latest number</td>
-      <td class="pass">Pass: after Nov −3.8%, t = −2.58, 11 of 14 seasons</td></tr>
+      <td class="pass">✔ Error about 4% smaller after Nov, better in 11 of 14 years <span class="t">(t = −2.58)</span></td></tr>
   <tr><td>Direction of USDA's national revision</td><td>Condition-only model</td>
-      <td class="pass">Pass: 62.5% vs 55% (Aug–Oct)</td></tr>
+      <td class="pass">✔ Right 62.5% of the time vs 55% (Aug–Oct)</td></tr>
   <tr><td>December corn trade on report day</td><td>Zero after costs</td>
-      <td><b>Fail:</b> −$65 per trade, 95% CI [−$283, +$121], 40 trades</td></tr>
+      <td><b>✘ Lost $65 per trade</b> over 40 trades <span class="t">(95% CI −$283 to +$121)</span></td></tr>
   <tr><td>Model vs Kalshi prices (paper)</td><td>Market mid</td>
-      <td>Pending: scored Jan 2027 and Jan 2028 under pre-registered rules</td></tr>
+      <td>Pending: scored Jan 2027 and Jan 2028, rules fixed in advance</td></tr>
 </table>
 <p class="note">Each state-yield "pass" = three rules fixed in advance: beat the benchmark's probability-forecast error
 (CRPS) by a set margin (10% / 3%), consistently across seasons (season-clustered t &lt; −2), with honest ranges
