@@ -3,21 +3,21 @@
 **Turning public crop and weather data into calibrated probabilities for USDA's corn yield numbers,
 tested against futures and prediction markets.**
 
-**In plain words.** Every January, USDA publishes each US state's final corn yield (bushels per acre).
-Kalshi, a regulated prediction market, lists contracts that pay $1 if, say, South Dakota's final yield
-ends above 150. This project forecasts each state's final yield months ahead as a *probability
-distribution* (not one number), turns it into the probability that each contract pays, and compares
-that with the market price. It also checks whether the same kind of forecast can be traded in corn futures.
-
 ```mermaid
 flowchart LR
-    D["Public data, as known on the date<br/>crop ratings · planting · weather · drought ·<br/>USDA's own forecasts"] --> M["Ridge model<br/>A1: June to August<br/>A2: after each USDA report"]
-    M --> P["Distribution of the<br/>state's final yield<br/>(centre + width)"]
-    P --> Q["P(final above strike)<br/>for each Kalshi contract"]
-    Q --> T{"Model probability minus<br/>price minus fee > 2¢?"}
-    T -- yes --> X["Paper trade: 1 contract<br/>held to settlement"]
+    subgraph A2["A2 · Aug to Nov"]
+        D2["After each USDA report:<br/>USDA's state forecast<br/>and its recent revisions"] --> M2["Model starts from<br/>USDA's own number"]
+    end
+    subgraph A1["A1 · mid-June to 1 Aug"]
+        D1["Before USDA's first state forecast:<br/>crop ratings · planting · silking<br/>weather · drought"] --> M1["Model starts from<br/>the state's trend yield"]
+    end
+    M1 --> F["Forecast of the<br/>state's final yield:<br/>best guess<br/>± typical error"]
+    M2 --> F
+    F --> Q["Probability the final<br/>ends above each<br/>Kalshi threshold"]
+    Q --> T{"Probability<br/>− price − fee<br/>above 2¢?"}
+    T -- yes --> X["Paper trade:<br/>1 contract,<br/>held until January"]
     T -- no --> N["No trade"]
-    B["Part B: same discipline on the<br/>US revision and corn futures"] -.->|"futures trade failed, so test<br/>contracts that pay on USDA's number"| Q
+    B["Part B, separate study:<br/>forecast USDA's national<br/>revision, trade corn<br/>futures on report day"] -.->|"lost money,<br/>priced in"| Q
 ```
 
 Every model here was developed on 2000–2011. Each model, its benchmark and its pass/fail rules were
@@ -59,11 +59,13 @@ the test that matters is against contracts that settle on USDA's number itself (
 ## One recipe, two models
 
 Part A uses one recipe, fitted as two separate models because the information changes in August:
-- **Centre:** a Ridge regression predicts how far the final yield will land from a starting point
-  (A1: the state's trend yield; A2: USDA's latest state forecast).
-- **Width:** the model's own out-of-sample errors on earlier seasons, by state and date, shrunk toward the
-  average (a state with few seasons does not get an extreme width).
-- Centre and width give a normal distribution, from which any contract's probability follows.
+- **Best guess (expected final yield):** a Ridge regression predicts how far the final yield will land
+  from a starting point (A1: the state's trend yield; A2: USDA's latest state forecast).
+- **Typical error (the uncertainty):** how far off that guess has been on earlier seasons it did not see,
+  by state and date, pulled toward the average so a state with few seasons does not get an extreme value.
+- Together they give a bell-shaped (normal) distribution for the final yield, and from it the probability
+  of ending above any threshold. Example: best guess 154.3 bu/ac, typical error 5.35 bu, so the final
+  lands between 147.5 and 161.2 in 80% of cases.
 
 Part B applies the same discipline to the national revision and the futures market and is a finished
 (negative) result: it is why the project points at Kalshi rather than futures.
@@ -116,8 +118,8 @@ predict beyond the worst outcome in their training data, and 11 seasons contain 
 South Dakota, 6 December 2026, after USDA's November report (from the frozen paper-trading snapshot):
 
 1. **USDA's latest number:** 153.0 bu/ac.
-2. **Model centre (A2):** 154.3, USDA's number nudged up by the momentum and mean-reversion effects.
-3. **Model width:** 5.35 bu, so the 80% range for the final yield is about 147.5 to 161.2.
+2. **Model best guess (A2):** 154.3, USDA's number nudged up by the momentum and mean-reversion effects.
+3. **Typical error:** 5.35 bu, so the 80% range for the final yield is about 147.5 to 161.2.
 4. **Contract "South Dakota final yield above 150":** USDA prints whole bushels, so it pays if the final is
    151 or more. The model's probability: P(final > 150.5) = **76%**.
 5. **Market:** Kalshi's ask is **63¢** for a contract that pays $1, plus a 2¢ fee.
@@ -138,6 +140,38 @@ pre-registered January scoring checks.
 - **Pre-registered:** the model and the rules were committed publicly before the test was run, so they
   could not be adjusted after seeing the answer.
 
+## Part B: the futures study
+
+Part B is the project's first study, and it is why the rest exists. Before each monthly USDA report
+(August to November), a model forecast whether USDA would **raise or cut** its estimate of the US corn
+yield. The trade: buy one December corn futures contract at the close the day before the report if a cut
+was expected (less corn, higher price), sell one if a raise was expected, and close the position at the
+end of report day. Tested once on 2012–2025: the direction was right 62.5% of the time, better than the
+simple baselines, but the trade **lost $65 per trade** over 40 trades. Futures had already priced the same
+public crop information, so being right about USDA was not enough. Hence Part A targets contracts that pay
+on USDA's number itself, where being right is what pays.
+
+## When we trade
+
+On a few fixed dates in the season, never daily. Each position is one contract held until January (no
+day-trading).
+
+| Date (typical) | What happens | Paper test (pre-registered) | Real money, if all gates pass |
+|---|---|---|---|
+| 15 June, 1 July | A1 forecast vs Kalshi closing price that day | recorded, not part of pass/fail | no (no proven edge) |
+| 15 July, 1 August | A1 forecast vs Kalshi closing price that day | yes, if edge > 2¢ | yes |
+| USDA's August and September reports (~12 Aug, ~11 Sep) | A2 forecast vs Kalshi closing price the day after the report | yes, if edge > 2¢ | no (USDA's number is as good as the model) |
+| USDA's October and November reports (~9 Oct, ~10 Nov) | same | yes, if edge > 2¢ | yes |
+| ~12 January | USDA's Annual Summary: each contract pays $1 or nothing | settlement and scoring | settlement |
+
+- **Why not every day:** the inputs only change weekly (crop ratings) or monthly (USDA), and fixing the dates
+  in advance stops anyone from picking the best-looking moment after the fact.
+- **Why the day after a USDA report:** it is the first full trading day in which the market has absorbed
+  the report, so the comparison is fair to the market.
+- **Part B, for contrast:** one trade per report, in at the close the day before, out at the close of
+  report day.
+- 2026 USDA report dates, for reference: 11 September, 9 October, 10 November.
+
 ## What would be traded
 
 | Contract (Kalshi, settles on NASS's January Annual Summary) | Model | Status |
@@ -147,9 +181,8 @@ pre-registered January scoring checks.
 | US yield vs USDA's October number | not tested (would need state forecasts aggregated) | Not traded |
 | December corn futures and options | Part B: trade failed, straddles ≈ 0 | Not traded |
 
-- **When:** 15 July–1 August (A1: 24–35% better than trend, before USDA's first state forecast) and the
-  day after the October and November reports (A2: 3–4% better than USDA). Not in June (no edge) and not
-  after the August or September reports (USDA's number is as good).
+- **When:** see the timeline above. The real-money windows follow the test results: 15 July–1 August
+  (A1: 24–35% better than trend) and after the October and November reports (A2: 3–4% better than USDA).
 - **Size:** 1 contract per signal (edge above 2¢ after Kalshi's fee), held to settlement, under the
   pre-registered rules. Each contract pays $1, so this is a test of the model, not a position.
 - **Real money:** not before 2028, and only if the January 2027 rules (J1–J3) and the 2027 replay rules

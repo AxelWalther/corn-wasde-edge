@@ -289,8 +289,8 @@ apparent edges far from USDA's number, and the evidence on these particular stat
 is frozen by SHA-256.
 
 **One signal, end to end (South Dakota above 150).** USDA's November state forecast was 153.0 bu/ac. The
-A2 model moved the centre to 154.3 (momentum and mean reversion in USDA's revisions) with a width of
-5.35 bu, so its 80% range for the final was about 147.5–161.2. USDA prints whole bushels, so "above 150"
+A2 model moved its best guess to 154.3 (momentum and mean reversion in USDA's revisions) with a typical
+error of 5.35 bu, so its 80% range for the final was about 147.5–161.2. USDA prints whole bushels, so "above 150"
 means 151 or more: P(final > 150.5) = 76%. Kalshi's ask was 63¢ with a 2¢ fee, an edge of 11¢, above the
 2¢ threshold, so the rule paper-bought one contract at 63¢. It pays $1 if the January final is above 150.
 This is one of the 14 signals J3 scores.

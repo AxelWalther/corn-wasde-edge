@@ -39,7 +39,7 @@ as known at the time, give better-calibrated probabilities for them than the fre
       record carries the date it became public; a leak test recomputes all features on truncated data (0 mismatches).</li>
   <li><b>Pre-registered:</b> model, benchmark and pass/fail rules committed publicly before one out-of-sample run
       on 2012–2025, each season forecast only from earlier seasons. Failures are reported, not tuned away.</li>
-  <li><b>Models:</b> Ridge regression for the centre, out-of-sample errors (shrunk by state) for the width;
+  <li><b>Models:</b> Ridge regression for the best guess of the final yield, its past out-of-sample errors (by state) for the uncertainty;
       scored with CRPS, interval coverage and season-clustered paired tests. Gradient-boosted trees were tried and
       lost to Ridge at every date (+12.7% error on 1 Aug, t = +5.0): trees cannot extrapolate to droughts worse
       than any in 11 training seasons.</li>
