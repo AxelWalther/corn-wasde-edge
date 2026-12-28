@@ -36,12 +36,28 @@ Oct/Nov reports (A2). Size: 1 contract per signal (edge > 2¢ after fee). PAPER 
 and P1–P3 (Jan 2028) pass and the owner has checked terms/Swiss rules; real orders confirmed one by one.
 
 ## Pending dates
-- ~12 Jan 2027 (after the Annual Summary settles Kalshi): `python -m src.score_live_jan2027 --run-once`
-  and `python -m src.replay_2027 --season 2026 --run-once`; commit results; add to report Part C.
+- ~11–15 Jan 2027 (report week): run the archiver daily (last order books before markets close); once
+  more after settlement.
+- ~12 Jan 2027, once Kalshi shows the SD/WI/NE/IA contracts settled (the runner refuses before):
+  `python -m src.score_live_jan2027 --run-once` and `python -m src.replay_2027 --season 2026 --run-once`;
+  commit results; add to report Part C.
+- After the Jan 2027 scoring, then before 15 Jun 2027: active-exit rule, a secondary paper rule for 2027
+  (owner request, 28 Dec 2026). Hold-to-settlement stays primary; J/P/M rules are unchanged.
+  - **Development, on the 2026 daily archive:** check whether Kalshi's mid converges to the model's
+    probability between update dates, and size the entry threshold from observed bid–ask spreads.
+  - **Draft rule:**
+    - Enter only on model-update days, at edge > 5¢ (probability − ask − fee).
+    - Add at most 1 contract, at the next model update, if the edge is still > 5¢.
+    - Cap: 3 contracts per state per season, across strikes.
+    - Exit early when bid − fee ≥ p_model; exit if an update puts the edge below 0; otherwise hold
+      to settlement.
+  - **Pre-register** in docs/preregistration.md before 15 Jun 2027; score in Jan 2028 vs
+    hold-to-settlement on the same signals.
 - Before 15 Jun 2027: write + dry-run the M1–M3 runner (pre-season window, docs/preregistration.md);
   watch whether Kalshi lists 2027 contracts before August. July 2027: `src.ingest_wasde`
   (August horizon of the replay).
-- Jan 2028: `python -m src.replay_2027 --season 2027 --run-once` and the M1–M3 runner `--run-once`.
+- Jan 2028: `python -m src.replay_2027 --season 2027 --run-once`, the M1–M3 runner `--run-once`, and
+  the active-exit rule's scoring.
 - Weekly: archiver task "corn-wasde-edge market archiver" (Mon 19:00, `pythonw -m src.archive_markets --log`;
   logs in data/raw/markets/_logs/, last line "exit: ok"). Since 9 Dec 2026 it archives Kalshi corn
   yield/production series only (fixed list + discovery by title).
