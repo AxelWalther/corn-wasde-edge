@@ -11,6 +11,7 @@ word: docs/preregistration.md. The day-by-day history up to 9 Dec 2026 is in git
 | A2 | State final yield distribution after each USDA report (Aug–Nov), 33 states | state_final, state_final_test, live_state | TESTED 6 Dec 2026 (232b661): all 3 rules pass; Nov −3.8% vs USDA, t −2.58; tails thin |
 | B | US revision forecast + Dec corn report-day trade | nowcast, models, final_model, prob_forecast, backtest, final_test | TESTED 9 Dec 2026 (e57da8b): rules 1–2 pass, trade rule 3 fails (−$65/trade) |
 | C | Model vs Kalshi prices | archive_markets, score_live_jan2027, replay_2027 | PENDING: score ~12 Jan 2027; 2027 replay Jan 2028 |
+| v2 | Daily fair value + paper-trading engine on Kalshi (docs/v2_plan.md) | src/v2/ (not started) | PLANNED 28 Dec 2026: build Jan–May 2027, pre-register by 1 Jun, forward test 2027 |
 
 Model family (A1, A2): pooled Ridge (StandardScaler in a Pipeline, λ by inner leave-one-season-out) for
 the mean; normal spread = out-of-sample errors by state × horizon shrunk to the horizon RMS (K = 4).
@@ -41,23 +42,27 @@ and P1–P3 (Jan 2028) pass and the owner has checked terms/Swiss rules; real or
 - ~12 Jan 2027, once Kalshi shows the SD/WI/NE/IA contracts settled (the runner refuses before):
   `python -m src.score_live_jan2027 --run-once` and `python -m src.replay_2027 --season 2026 --run-once`;
   commit results; add to report Part C.
-- After the Jan 2027 scoring, then before 15 Jun 2027: active-exit rule, a secondary paper rule for 2027
-  (owner request, 28 Dec 2026). Hold-to-settlement stays primary; J/P/M rules are unchanged.
-  - **Development, on the 2026 daily archive:** check whether Kalshi's mid converges to the model's
-    probability between update dates, and size the entry threshold from observed bid–ask spreads.
-  - **Draft rule:**
-    - Enter only on model-update days, at edge > 5¢ (probability − ask − fee).
-    - Add at most 1 contract, at the next model update, if the edge is still > 5¢.
-    - Cap: 3 contracts per state per season, across strikes.
-    - Exit early when bid − fee ≥ p_model; exit if an update puts the edge below 0; otherwise hold
-      to settlement.
-  - **Pre-register** in docs/preregistration.md before 15 Jun 2027; score in Jan 2028 vs
-    hold-to-settlement on the same signals.
+- After the Jan 2027 scoring (not before: the one-time runs must execute with no v2 code in the
+  repo), build **v2** as planned in docs/v2_plan.md (approved 28 Dec 2026). It replaces the separate
+  active-exit item.
+  - **Model:** daily fair value, fat tails, state correlation, market blend.
+  - **Engine:** paper-trading engine with ¼-Kelly sizing and an active exit.
+  - **News:** a Claude API digest used as a safety switch.
+  - **Infrastructure:** runs on GitHub Actions.
+  - **Constraints:** new files only (src/v2/); frozen v1 files untouched; developed on 2000–2011, forward
+    test 2027.
+  - **Schedule:**
+    - Phase 0: checks, late January.
+    - Phase 1: data, February.
+    - Phase 2: model, February–March.
+    - Phase 3: engine, April–May.
+    - Phase 4: pre-register + freeze before 1 Jun 2027 (rules V1–V3).
+    - Score once in January 2028.
 - Before 15 Jun 2027: write + dry-run the M1–M3 runner (pre-season window, docs/preregistration.md);
   watch whether Kalshi lists 2027 contracts before August. July 2027: `src.ingest_wasde`
   (August horizon of the replay).
 - Jan 2028: `python -m src.replay_2027 --season 2027 --run-once`, the M1–M3 runner `--run-once`, and
-  the active-exit rule's scoring.
+  `python -m src.v2.score_2027 --run-once` (rules V1–V3).
 - Weekly: archiver task "corn-wasde-edge market archiver" (Mon 19:00, `pythonw -m src.archive_markets --log`;
   logs in data/raw/markets/_logs/, last line "exit: ok"). Since 9 Dec 2026 it archives Kalshi corn
   yield/production series only (fixed list + discovery by title).
