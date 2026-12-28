@@ -292,4 +292,8 @@ Track Records (Apr 2026), US corn grain yield forecasts by month. No October rep
 Everything else is downloaded by the `ingest_*` scripts into `data/` (gitignored). Bloomberg prices are
 licensed and never committed; `results/final_test_trades_public.csv` carries the trades without prices.
 
+### Licence
+Code: MIT ([LICENSE](LICENSE)). Third-party data keeps its own terms (USDA, ERA5/Open-Meteo, Drought
+Monitor, Kalshi); Bloomberg data is not included.
+
 </details>
